@@ -28,6 +28,14 @@ enum IfSwitchOption {
   IF_SWITCH_OPTION_1_2GHZ_BANDPASS = 1;
 }
 
+// Which AirShark/STRAPS channels a setting applies to. BOTH is the default, so
+// a host that does not know about the selector keeps controlling all 16.
+enum ChannelSelect {
+  CHANNEL_SELECT_BOTH = 0;  // channels 1-16
+  CHANNEL_SELECT_1_8  = 1;
+  CHANNEL_SELECT_9_16 = 2;
+}
+
 // Enum for RF bands
 enum RfBand {
   RF_BAND_10_900MHZ = 0;
@@ -59,6 +67,8 @@ message SetPllFrequencyRequest {
   int32 frequency_mhz = 1;
 }
 
+// Sets the LO, RF filter, mixer and IF filter for all 16 channels, so it also
+// brings IF filters that were set apart back to the same option.
 message SetRfBandRequest {
   RfBand band = 1;
 }
@@ -67,6 +77,12 @@ message SetSwitchesRequest {
   RfSwitchOption rf_switch = 1;
   MixerSwitchOption mixer_switch = 2;
   IfSwitchOption if_switch = 3;
+  // Channels that if_switch applies to; the other bank keeps its IF filter.
+  // Only the IF filter has a line per bank: rf_switch and mixer_switch are wired
+  // to all 16 channels and are applied on every request, whatever this says.
+  // Firmware without the second line (GetStatus omits if_switch_9_16) ignores
+  // this field and switches all 16 channels.
+  ChannelSelect if_channels = 4;
 }
 
 // Request messages
@@ -360,6 +376,7 @@ message GetStatusResponse {
   int32 lo_frequency_mhz = 4;
   RfSwitchOption rf_switch = 5;
   MixerSwitchOption mixer_switch = 6;
+  // STRAPS: IF filter of channels 1-8 (of all 16 where if_switch_9_16 is absent).
   IfSwitchOption if_switch = 7;
   // Hardware variant: "whalepod", "bc", "straps", or "rf_switch". Used by host
   // tools to suppress fields that aren't physically present (the Whalepod has no
@@ -393,6 +410,12 @@ message GetStatusResponse {
   // firmware. Barracuda sets this because repeat conversions on its W55RP20
   // internal temperature channel are not reliable.
   bool mcu_temperature_is_boot_sample = 20;
+  // Tags 16-23 and 30 are taken by other copies of this schema (Barracuda V2,
+  // RF switch V2, Whalepod).
+
+  // STRAPS: IF filter of channels 9-16. Present only when the firmware drives
+  // the second IF line, so a host can tell that if_channels is honoured.
+  optional IfSwitchOption if_switch_9_16 = 24;
 }
 
 message GetConfigRequest {}

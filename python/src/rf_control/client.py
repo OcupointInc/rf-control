@@ -89,6 +89,42 @@ class Client:
         """True selects the external 10 MHz reference; returns live lock detail."""
         return self.request("set_clock_source", external=external)
 
+    def if_filters(self) -> tuple[int, int | None]:
+        """AirShark IF filters (IfSwitchOption) of channels 1-8 and 9-16.
+
+        The second is None on firmware with one IF filter line for all 16
+        channels (before AirShark/STRAPS 1.2.1); the first then covers all 16.
+        """
+        status = self._airshark_status()
+        return status.if_switch, status.if_switch_9_16 if status.HasField("if_switch_9_16") else None
+
+    def set_if_filter(self, if_switch: int, *, channels: str | int = "both") -> pb.SetSwitchesResponse:
+        """Set only the AirShark IF filter of channels "1-8", "9-16" or "both".
+
+        if_switch is IF_SWITCH_OPTION_900MHZ_LPF (0) or _1_2GHZ_BANDPASS (1).
+        The request also carries the RF and mixer switches, so the ones the unit
+        reports are sent back unchanged. A single bank on firmware before 1.2.1
+        raises ValueError rather than switching all 16 channels. set_rf_band()
+        sets both banks to the band's filter.
+        """
+        select = _CHANNEL_SELECT.get(channels, channels)
+        if select not in pb.ChannelSelect.values():
+            raise ValueError('channels must be "1-8", "9-16", "both" or a ChannelSelect')
+        if if_switch not in pb.IfSwitchOption.values():
+            raise ValueError("if_switch must be an IfSwitchOption (0 or 1)")
+        status = self._airshark_status()
+        if select != pb.CHANNEL_SELECT_BOTH and not status.HasField("if_switch_9_16"):
+            raise ValueError("this AirShark firmware has one IF filter line for all 16 channels; "
+                             "update it to 1.2.1 or later")
+        return self.set_switches(rf_switch=status.rf_switch, mixer_switch=status.mixer_switch,
+                                 if_switch=if_switch, if_channels=select)
+
+    def _airshark_status(self) -> pb.GetStatusResponse:
+        status = self.get_status()
+        if status.board_type != "straps":
+            raise ValueError(f"only AirShark (board type straps) has an IF filter, not {status.board_type!r}")
+        return status
+
     def get_serial(self) -> str:
         """Read the AT24C01D EEPROM serial record (not network-config serial)."""
         data = self.eeprom_read(address=0, length=32).data
@@ -287,9 +323,15 @@ class Client:
         """Send GetStatusRequest; see the protocol field reference in README."""
         return self.request("get_status")
 
-    def set_switches(self, *, rf_switch: int = 0, mixer_switch: int = 0, if_switch: int = 0) -> pb.SetSwitchesResponse:
-        """Send SetSwitchesRequest; see the protocol field reference in README."""
-        return self.request("set_switches", rf_switch=rf_switch, mixer_switch=mixer_switch, if_switch=if_switch)
+    def set_switches(self, *, rf_switch: int = 0, mixer_switch: int = 0, if_switch: int = 0, if_channels: int = 0) -> pb.SetSwitchesResponse:
+        """Send SetSwitchesRequest; see the protocol field reference in README.
+
+        if_channels (a ChannelSelect) limits if_switch to channels 1-8 or 9-16;
+        rf_switch and mixer_switch always apply to all 16. Firmware before
+        AirShark/STRAPS 1.2.1 ignores it: use set_if_filter() to be refused there.
+        """
+        return self.request("set_switches", rf_switch=rf_switch, mixer_switch=mixer_switch, if_switch=if_switch,
+                            if_channels=if_channels)
 
     def set_pll_frequency(self, *, frequency_mhz: int = 0) -> pb.SetPllFrequencyResponse:
         """Send SetPllFrequencyRequest; see the protocol field reference in README."""
@@ -402,6 +444,10 @@ class Client:
     def set_lmx_output_power(self, *, power_code: int = 0) -> pb.SetLmxOutputPowerResponse:
         """Send SetLmxOutputPowerRequest; see the protocol field reference in README."""
         return self.request("set_lmx_output_power", power_code=power_code)
+
+
+_CHANNEL_SELECT = {"both": pb.CHANNEL_SELECT_BOTH, "1-8": pb.CHANNEL_SELECT_1_8,
+                   "9-16": pb.CHANNEL_SELECT_9_16}
 
 
 def _power_attenuation(power_dbm):

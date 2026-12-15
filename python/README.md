@@ -141,6 +141,7 @@ combinations with `DeviceError`.
 | Frontend/calibration attenuation | `set_attenuation(db)`, `set_frontend_attenuation(attenuation_db=10)`, `set_cal_attenuation(attenuation_db=10)` |
 | Channel/calibration enables | `set_channels_enabled(enabled=True)`, `set_cal_enabled(enabled=True)`, `set_cal_source(internal=True)` |
 | STRAPS RF routing | `set_switches(rf_switch=..., mixer_switch=..., if_switch=...)`, `set_rf_band(band=...)` |
+| AirShark IF filter per bank | `set_if_filter(pb.IF_SWITCH_OPTION_900MHZ_LPF, channels="9-16")` (`"1-8"`, `"9-16"` or `"both"`); `if_filters()` returns the filters of channels 1-8 and 9-16. Needs AirShark/STRAPS firmware 1.2.1 or later for one bank (older firmware is refused, not switched as a whole); `set_rf_band()` sets both banks |
 | SP8T routing | `set_rf_switch_channel(channel=1)`; channel 0 isolates all ports |
 | PLL and LO | `set_pll_frequency(frequency_mhz=10100)`, `set_lo_frequency(frequency_mhz=9600)`; LO 0 powers down |
 | Barracuda attenuation | `set_dsa_attenuation(quarter_db=25)`, `set_dsa_attenuation_db(6.25)` |

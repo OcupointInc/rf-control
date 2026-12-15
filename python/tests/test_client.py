@@ -276,3 +276,69 @@ class ClientTests(unittest.TestCase):
                     Client(tx).cw(500, force=True)
                 self.assertEqual([p.set_dsa_attenuation_request.quarter_db for p in tx.requests
                                   if p.HasField('set_dsa_attenuation_request')], [0])
+
+
+def airshark(split=True, board='straps'):
+    # RF and mixer away from their defaults, so a request that drops them shows.
+    reply = pb.GetStatusResponse(board_type=board, rf_switch=pb.RF_SWITCH_OPTION_2GHZ_LPF,
+                                 mixer_switch=1, if_switch=pb.IF_SWITCH_OPTION_1_2GHZ_BANDPASS)
+    if split:
+        reply.if_switch_9_16 = pb.IF_SWITCH_OPTION_900MHZ_LPF
+    return reply
+
+
+def answering(status):
+    def handler(packet):
+        if packet.HasField('get_status_request'):
+            return pb.Packet(get_status_response=status)
+        return pb.Packet(set_switches_response=pb.SetSwitchesResponse())
+    return handler
+
+
+class AirSharkIfFilterTests(unittest.TestCase):
+    def test_one_bank_keeps_rf_and_mixer_and_selects_the_bank(self):
+        status = airshark()
+        tx = FakeTransport(answering(status))
+        Client(tx).set_if_filter(pb.IF_SWITCH_OPTION_900MHZ_LPF, channels='1-8')
+        sent = tx.requests[-1].set_switches_request
+        self.assertEqual((sent.rf_switch, sent.mixer_switch), (status.rf_switch, status.mixer_switch))
+        self.assertEqual(sent.if_switch, pb.IF_SWITCH_OPTION_900MHZ_LPF)
+        self.assertEqual(sent.if_channels, pb.CHANNEL_SELECT_1_8)
+
+    def test_channels_accepts_names_and_enum_values(self):
+        for channels, expected in (('both', pb.CHANNEL_SELECT_BOTH), ('9-16', pb.CHANNEL_SELECT_9_16),
+                                   (pb.CHANNEL_SELECT_9_16, pb.CHANNEL_SELECT_9_16)):
+            with self.subTest(channels=channels):
+                tx = FakeTransport(answering(airshark()))
+                Client(tx).set_if_filter(1, channels=channels)
+                self.assertEqual(tx.requests[-1].set_switches_request.if_channels, expected)
+
+    def test_single_bank_on_old_firmware_is_refused_and_sends_no_switch(self):
+        tx = FakeTransport(answering(airshark(split=False)))
+        with self.assertRaises(ValueError):
+            Client(tx).set_if_filter(0, channels='9-16')
+        self.assertFalse(any(p.HasField('set_switches_request') for p in tx.requests))
+
+    def test_both_banks_work_on_old_firmware(self):
+        tx = FakeTransport(answering(airshark(split=False)))
+        Client(tx).set_if_filter(0)
+        self.assertEqual(tx.requests[-1].set_switches_request.if_channels, pb.CHANNEL_SELECT_BOTH)
+
+    def test_invalid_arguments_and_other_boards_send_no_switch(self):
+        for board, kwargs in (('straps', {'if_switch': 2}), ('straps', {'if_switch': 0, 'channels': '1-16'}),
+                              ('barracuda', {'if_switch': 0})):
+            with self.subTest(board=board, kwargs=kwargs):
+                tx = FakeTransport(answering(airshark(board=board)))
+                with self.assertRaises(ValueError):
+                    Client(tx).set_if_filter(**kwargs)
+                self.assertFalse(any(p.HasField('set_switches_request') for p in tx.requests))
+
+    def test_if_filters_reports_both_banks_or_none_on_old_firmware(self):
+        self.assertEqual(Client(FakeTransport(answering(airshark()))).if_filters(),
+                         (pb.IF_SWITCH_OPTION_1_2GHZ_BANDPASS, pb.IF_SWITCH_OPTION_900MHZ_LPF))
+        self.assertEqual(Client(FakeTransport(answering(airshark(split=False)))).if_filters(),
+                         (pb.IF_SWITCH_OPTION_1_2GHZ_BANDPASS, None))
+
+    def test_wire_tags_match_firmware(self):
+        self.assertEqual(pb.SetSwitchesRequest.DESCRIPTOR.fields_by_name['if_channels'].number, 4)
+        self.assertEqual(pb.GetStatusResponse.DESCRIPTOR.fields_by_name['if_switch_9_16'].number, 24)
