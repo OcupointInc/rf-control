@@ -138,7 +138,7 @@ combinations with `DeviceError`.
 | Controls | Methods |
 | --- | --- |
 | Identity and live diagnostics | `get_config()`, `get_status()`, `gpio_self_test()`, `lmx2595_register_read(addresses=(0, 44, 110))` |
-| Frontend/calibration attenuation | `set_attenuation(db)`, `set_frontend_attenuation(attenuation_db=10)`, `set_cal_attenuation(attenuation_db=10)` |
+| Frontend/calibration attenuation | `set_attenuation(db)` (Whalepod 1.2.0+: `set_attenuation(12, band="uhf")` or `"vhf"`; `band_attenuation()` returns `(uhf_db, vhf_db)`), `set_frontend_attenuation(attenuation_db=10)`, `set_cal_attenuation(attenuation_db=10)` |
 | Channel/calibration enables | `set_channels_enabled(enabled=True)`, `set_cal_enabled(enabled=True)`, `set_cal_source(internal=True)` |
 | STRAPS RF routing | `set_switches(rf_switch=..., mixer_switch=..., if_switch=...)`, `set_rf_band(band=...)` |
 | AirShark IF filter per bank | `set_if_filter(pb.IF_SWITCH_OPTION_900MHZ_LPF, channels="9-16")` (`"1-8"`, `"9-16"` or `"both"`); `if_filters()` returns the filters of channels 1-8 and 9-16. Needs AirShark/STRAPS firmware 1.2.1 or later for one bank (older firmware is refused, not switched as a whole); `set_rf_band()` sets both banks |

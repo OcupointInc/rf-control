@@ -386,6 +386,58 @@ func (ErrorCode) EnumDescriptor() ([]byte, []int) {
 	return file_control_proto_rawDescGZIP(), []int{6}
 }
 
+// Which front-end attenuator SetFrontendAttenuation writes. Whalepod has one
+// per band (CS_UHF, CS_VHF); BOTH (0, the default) writes them together, which
+// is what every host that never sets the field gets.
+type FrontendBand int32
+
+const (
+	FrontendBand_FRONTEND_BAND_BOTH FrontendBand = 0
+	FrontendBand_FRONTEND_BAND_UHF  FrontendBand = 1
+	FrontendBand_FRONTEND_BAND_VHF  FrontendBand = 2
+)
+
+// Enum value maps for FrontendBand.
+var (
+	FrontendBand_name = map[int32]string{
+		0: "FRONTEND_BAND_BOTH",
+		1: "FRONTEND_BAND_UHF",
+		2: "FRONTEND_BAND_VHF",
+	}
+	FrontendBand_value = map[string]int32{
+		"FRONTEND_BAND_BOTH": 0,
+		"FRONTEND_BAND_UHF":  1,
+		"FRONTEND_BAND_VHF":  2,
+	}
+)
+
+func (x FrontendBand) Enum() *FrontendBand {
+	p := new(FrontendBand)
+	*p = x
+	return p
+}
+
+func (x FrontendBand) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (FrontendBand) Descriptor() protoreflect.EnumDescriptor {
+	return file_control_proto_enumTypes[7].Descriptor()
+}
+
+func (FrontendBand) Type() protoreflect.EnumType {
+	return &file_control_proto_enumTypes[7]
+}
+
+func (x FrontendBand) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use FrontendBand.Descriptor instead.
+func (FrontendBand) EnumDescriptor() ([]byte, []int) {
+	return file_control_proto_rawDescGZIP(), []int{7}
+}
+
 // Result of probing a pin the MCU does not drive: apply the internal pull-up,
 // then the internal pull-down, and see whether the pin followed. Values match
 // gpio_stuck_t in gpio_verify.h exactly — do not reorder.
@@ -422,11 +474,11 @@ func (x PinProbe) String() string {
 }
 
 func (PinProbe) Descriptor() protoreflect.EnumDescriptor {
-	return file_control_proto_enumTypes[7].Descriptor()
+	return file_control_proto_enumTypes[8].Descriptor()
 }
 
 func (PinProbe) Type() protoreflect.EnumType {
-	return &file_control_proto_enumTypes[7]
+	return &file_control_proto_enumTypes[8]
 }
 
 func (x PinProbe) Number() protoreflect.EnumNumber {
@@ -435,7 +487,7 @@ func (x PinProbe) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PinProbe.Descriptor instead.
 func (PinProbe) EnumDescriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{7}
+	return file_control_proto_rawDescGZIP(), []int{8}
 }
 
 // ── GPIO self-test (diagnostic) ──────────────────────────────────────────────
@@ -479,11 +531,11 @@ func (x GpioStuckState) String() string {
 }
 
 func (GpioStuckState) Descriptor() protoreflect.EnumDescriptor {
-	return file_control_proto_enumTypes[8].Descriptor()
+	return file_control_proto_enumTypes[9].Descriptor()
 }
 
 func (GpioStuckState) Type() protoreflect.EnumType {
-	return &file_control_proto_enumTypes[8]
+	return &file_control_proto_enumTypes[9]
 }
 
 func (x GpioStuckState) Number() protoreflect.EnumNumber {
@@ -492,7 +544,7 @@ func (x GpioStuckState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use GpioStuckState.Descriptor instead.
 func (GpioStuckState) EnumDescriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{8}
+	return file_control_proto_rawDescGZIP(), []int{9}
 }
 
 // ADF4159 output-phase control (Barracuda).
@@ -529,11 +581,11 @@ func (x PhaseMode) String() string {
 }
 
 func (PhaseMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_control_proto_enumTypes[9].Descriptor()
+	return file_control_proto_enumTypes[10].Descriptor()
 }
 
 func (PhaseMode) Type() protoreflect.EnumType {
-	return &file_control_proto_enumTypes[9]
+	return &file_control_proto_enumTypes[10]
 }
 
 func (x PhaseMode) Number() protoreflect.EnumNumber {
@@ -542,7 +594,7 @@ func (x PhaseMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PhaseMode.Descriptor instead.
 func (PhaseMode) EnumDescriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{9}
+	return file_control_proto_rawDescGZIP(), []int{10}
 }
 
 type SetPllFrequencyRequest struct {
@@ -847,6 +899,10 @@ func (x *SetChannelsEnabledRequest) GetEnabled() bool {
 type SetAttenuationRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AttenuationDb int32                  `protobuf:"varint,1,opt,name=attenuation_db,json=attenuationDb,proto3" json:"attenuation_db,omitempty"`
+	// set_frontend_attenuation only. A single band is Whalepod only: other boards
+	// answer ERROR_CODE_UNSUPPORTED, and set_cal_attenuation answers
+	// ERROR_CODE_INVALID_REQUEST for anything but BOTH.
+	Band          FrontendBand `protobuf:"varint,2,opt,name=band,proto3,enum=control.FrontendBand" json:"band,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -886,6 +942,13 @@ func (x *SetAttenuationRequest) GetAttenuationDb() int32 {
 		return x.AttenuationDb
 	}
 	return 0
+}
+
+func (x *SetAttenuationRequest) GetBand() FrontendBand {
+	if x != nil {
+		return x.Band
+	}
+	return FrontendBand_FRONTEND_BAND_BOTH
 }
 
 // PE42582 SP8T switch board: select which channel (1..8) routes to the common
@@ -1332,6 +1395,60 @@ func (*SetFrontendAttenuationResponse) Descriptor() ([]byte, []int) {
 	return file_control_proto_rawDescGZIP(), []int{18}
 }
 
+// The code each front-end attenuator was last latched with. The parts are
+// write-only, so this is the firmware's record, not a readback from the part.
+type BandAttenuationStatus struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	VhfAttenuationDb int32                  `protobuf:"varint,1,opt,name=vhf_attenuation_db,json=vhfAttenuationDb,proto3" json:"vhf_attenuation_db,omitempty"`
+	UhfAttenuationDb int32                  `protobuf:"varint,2,opt,name=uhf_attenuation_db,json=uhfAttenuationDb,proto3" json:"uhf_attenuation_db,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *BandAttenuationStatus) Reset() {
+	*x = BandAttenuationStatus{}
+	mi := &file_control_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BandAttenuationStatus) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BandAttenuationStatus) ProtoMessage() {}
+
+func (x *BandAttenuationStatus) ProtoReflect() protoreflect.Message {
+	mi := &file_control_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BandAttenuationStatus.ProtoReflect.Descriptor instead.
+func (*BandAttenuationStatus) Descriptor() ([]byte, []int) {
+	return file_control_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *BandAttenuationStatus) GetVhfAttenuationDb() int32 {
+	if x != nil {
+		return x.VhfAttenuationDb
+	}
+	return 0
+}
+
+func (x *BandAttenuationStatus) GetUhfAttenuationDb() int32 {
+	if x != nil {
+		return x.UhfAttenuationDb
+	}
+	return 0
+}
+
 type SaveConfigRequest struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	StaticIp           []byte                 `protobuf:"bytes,1,opt,name=static_ip,json=staticIp,proto3" json:"static_ip,omitempty"`
@@ -1347,7 +1464,7 @@ type SaveConfigRequest struct {
 
 func (x *SaveConfigRequest) Reset() {
 	*x = SaveConfigRequest{}
-	mi := &file_control_proto_msgTypes[19]
+	mi := &file_control_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1359,7 +1476,7 @@ func (x *SaveConfigRequest) String() string {
 func (*SaveConfigRequest) ProtoMessage() {}
 
 func (x *SaveConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[19]
+	mi := &file_control_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1372,7 +1489,7 @@ func (x *SaveConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveConfigRequest.ProtoReflect.Descriptor instead.
 func (*SaveConfigRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{19}
+	return file_control_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SaveConfigRequest) GetStaticIp() []byte {
@@ -1432,7 +1549,7 @@ type SaveConfigResponse struct {
 
 func (x *SaveConfigResponse) Reset() {
 	*x = SaveConfigResponse{}
-	mi := &file_control_proto_msgTypes[20]
+	mi := &file_control_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1444,7 +1561,7 @@ func (x *SaveConfigResponse) String() string {
 func (*SaveConfigResponse) ProtoMessage() {}
 
 func (x *SaveConfigResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[20]
+	mi := &file_control_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1457,7 +1574,7 @@ func (x *SaveConfigResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveConfigResponse.ProtoReflect.Descriptor instead.
 func (*SaveConfigResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{20}
+	return file_control_proto_rawDescGZIP(), []int{21}
 }
 
 // Feature discovery for Barracuda hosts. These flags describe protocol/firmware
@@ -1487,7 +1604,7 @@ type BarracudaCapabilities struct {
 
 func (x *BarracudaCapabilities) Reset() {
 	*x = BarracudaCapabilities{}
-	mi := &file_control_proto_msgTypes[21]
+	mi := &file_control_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1499,7 +1616,7 @@ func (x *BarracudaCapabilities) String() string {
 func (*BarracudaCapabilities) ProtoMessage() {}
 
 func (x *BarracudaCapabilities) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[21]
+	mi := &file_control_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1512,7 +1629,7 @@ func (x *BarracudaCapabilities) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BarracudaCapabilities.ProtoReflect.Descriptor instead.
 func (*BarracudaCapabilities) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{21}
+	return file_control_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *BarracudaCapabilities) GetExtendedChirp() bool {
@@ -1679,7 +1796,7 @@ type Adf4159State struct {
 
 func (x *Adf4159State) Reset() {
 	*x = Adf4159State{}
-	mi := &file_control_proto_msgTypes[22]
+	mi := &file_control_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1691,7 +1808,7 @@ func (x *Adf4159State) String() string {
 func (*Adf4159State) ProtoMessage() {}
 
 func (x *Adf4159State) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[22]
+	mi := &file_control_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1704,7 +1821,7 @@ func (x *Adf4159State) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Adf4159State.ProtoReflect.Descriptor instead.
 func (*Adf4159State) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{22}
+	return file_control_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Adf4159State) GetReady() bool {
@@ -2089,7 +2206,7 @@ type BarracudaDiagnostics struct {
 
 func (x *BarracudaDiagnostics) Reset() {
 	*x = BarracudaDiagnostics{}
-	mi := &file_control_proto_msgTypes[23]
+	mi := &file_control_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2101,7 +2218,7 @@ func (x *BarracudaDiagnostics) String() string {
 func (*BarracudaDiagnostics) ProtoMessage() {}
 
 func (x *BarracudaDiagnostics) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[23]
+	mi := &file_control_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2114,7 +2231,7 @@ func (x *BarracudaDiagnostics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BarracudaDiagnostics.ProtoReflect.Descriptor instead.
 func (*BarracudaDiagnostics) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{23}
+	return file_control_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *BarracudaDiagnostics) GetAdfReadbackWord() uint32 {
@@ -2476,13 +2593,17 @@ type GetStatusResponse struct {
 	// STRAPS: IF filter of channels 9-16. Present only when the firmware drives
 	// the second IF line, so a host can tell that if_channels is honoured.
 	IfSwitch_9_16 *IfSwitchOption `protobuf:"varint,24,opt,name=if_switch_9_16,json=ifSwitch916,proto3,enum=control.IfSwitchOption,oneof" json:"if_switch_9_16,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Whalepod boards only (absent elsewhere): each band's attenuator, as set by
+	// SetFrontendAttenuation. When the bands hold different codes,
+	// attenuation_db above reports the VHF band.
+	BandAttenuation *BandAttenuationStatus `protobuf:"bytes,30,opt,name=band_attenuation,json=bandAttenuation,proto3" json:"band_attenuation,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *GetStatusResponse) Reset() {
 	*x = GetStatusResponse{}
-	mi := &file_control_proto_msgTypes[24]
+	mi := &file_control_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2494,7 +2615,7 @@ func (x *GetStatusResponse) String() string {
 func (*GetStatusResponse) ProtoMessage() {}
 
 func (x *GetStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[24]
+	mi := &file_control_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2507,7 +2628,7 @@ func (x *GetStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStatusResponse.ProtoReflect.Descriptor instead.
 func (*GetStatusResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{24}
+	return file_control_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GetStatusResponse) GetCalibrationEnabled() bool {
@@ -2636,6 +2757,13 @@ func (x *GetStatusResponse) GetIfSwitch_9_16() IfSwitchOption {
 	return IfSwitchOption_IF_SWITCH_OPTION_900MHZ_LPF
 }
 
+func (x *GetStatusResponse) GetBandAttenuation() *BandAttenuationStatus {
+	if x != nil {
+		return x.BandAttenuation
+	}
+	return nil
+}
+
 type GetConfigRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -2644,7 +2772,7 @@ type GetConfigRequest struct {
 
 func (x *GetConfigRequest) Reset() {
 	*x = GetConfigRequest{}
-	mi := &file_control_proto_msgTypes[25]
+	mi := &file_control_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2656,7 +2784,7 @@ func (x *GetConfigRequest) String() string {
 func (*GetConfigRequest) ProtoMessage() {}
 
 func (x *GetConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[25]
+	mi := &file_control_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2669,7 +2797,7 @@ func (x *GetConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetConfigRequest.ProtoReflect.Descriptor instead.
 func (*GetConfigRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{25}
+	return file_control_proto_rawDescGZIP(), []int{26}
 }
 
 type GetConfigResponse struct {
@@ -2692,7 +2820,7 @@ type GetConfigResponse struct {
 
 func (x *GetConfigResponse) Reset() {
 	*x = GetConfigResponse{}
-	mi := &file_control_proto_msgTypes[26]
+	mi := &file_control_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2704,7 +2832,7 @@ func (x *GetConfigResponse) String() string {
 func (*GetConfigResponse) ProtoMessage() {}
 
 func (x *GetConfigResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[26]
+	mi := &file_control_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2717,7 +2845,7 @@ func (x *GetConfigResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetConfigResponse.ProtoReflect.Descriptor instead.
 func (*GetConfigResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{26}
+	return file_control_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GetConfigResponse) GetStaticIp() []byte {
@@ -2795,7 +2923,7 @@ type EepromReadRequest struct {
 
 func (x *EepromReadRequest) Reset() {
 	*x = EepromReadRequest{}
-	mi := &file_control_proto_msgTypes[27]
+	mi := &file_control_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2807,7 +2935,7 @@ func (x *EepromReadRequest) String() string {
 func (*EepromReadRequest) ProtoMessage() {}
 
 func (x *EepromReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[27]
+	mi := &file_control_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2820,7 +2948,7 @@ func (x *EepromReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EepromReadRequest.ProtoReflect.Descriptor instead.
 func (*EepromReadRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{27}
+	return file_control_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *EepromReadRequest) GetAddress() uint32 {
@@ -2847,7 +2975,7 @@ type EepromReadResponse struct {
 
 func (x *EepromReadResponse) Reset() {
 	*x = EepromReadResponse{}
-	mi := &file_control_proto_msgTypes[28]
+	mi := &file_control_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2859,7 +2987,7 @@ func (x *EepromReadResponse) String() string {
 func (*EepromReadResponse) ProtoMessage() {}
 
 func (x *EepromReadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[28]
+	mi := &file_control_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2872,7 +3000,7 @@ func (x *EepromReadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EepromReadResponse.ProtoReflect.Descriptor instead.
 func (*EepromReadResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{28}
+	return file_control_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *EepromReadResponse) GetAddress() uint32 {
@@ -2899,7 +3027,7 @@ type EepromWriteRequest struct {
 
 func (x *EepromWriteRequest) Reset() {
 	*x = EepromWriteRequest{}
-	mi := &file_control_proto_msgTypes[29]
+	mi := &file_control_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2911,7 +3039,7 @@ func (x *EepromWriteRequest) String() string {
 func (*EepromWriteRequest) ProtoMessage() {}
 
 func (x *EepromWriteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[29]
+	mi := &file_control_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2924,7 +3052,7 @@ func (x *EepromWriteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EepromWriteRequest.ProtoReflect.Descriptor instead.
 func (*EepromWriteRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{29}
+	return file_control_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *EepromWriteRequest) GetAddress() uint32 {
@@ -2950,7 +3078,7 @@ type EepromWriteResponse struct {
 
 func (x *EepromWriteResponse) Reset() {
 	*x = EepromWriteResponse{}
-	mi := &file_control_proto_msgTypes[30]
+	mi := &file_control_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2962,7 +3090,7 @@ func (x *EepromWriteResponse) String() string {
 func (*EepromWriteResponse) ProtoMessage() {}
 
 func (x *EepromWriteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[30]
+	mi := &file_control_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2975,7 +3103,7 @@ func (x *EepromWriteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EepromWriteResponse.ProtoReflect.Descriptor instead.
 func (*EepromWriteResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{30}
+	return file_control_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *EepromWriteResponse) GetSuccess() bool {
@@ -2998,7 +3126,7 @@ type ErrorResponse struct {
 
 func (x *ErrorResponse) Reset() {
 	*x = ErrorResponse{}
-	mi := &file_control_proto_msgTypes[31]
+	mi := &file_control_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3010,7 +3138,7 @@ func (x *ErrorResponse) String() string {
 func (*ErrorResponse) ProtoMessage() {}
 
 func (x *ErrorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[31]
+	mi := &file_control_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3023,7 +3151,7 @@ func (x *ErrorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ErrorResponse.ProtoReflect.Descriptor instead.
 func (*ErrorResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{31}
+	return file_control_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ErrorResponse) GetCode() ErrorCode {
@@ -3053,7 +3181,7 @@ type SetClockSourceRequest struct {
 
 func (x *SetClockSourceRequest) Reset() {
 	*x = SetClockSourceRequest{}
-	mi := &file_control_proto_msgTypes[32]
+	mi := &file_control_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3065,7 +3193,7 @@ func (x *SetClockSourceRequest) String() string {
 func (*SetClockSourceRequest) ProtoMessage() {}
 
 func (x *SetClockSourceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[32]
+	mi := &file_control_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3078,7 +3206,7 @@ func (x *SetClockSourceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetClockSourceRequest.ProtoReflect.Descriptor instead.
 func (*SetClockSourceRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{32}
+	return file_control_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SetClockSourceRequest) GetExternal() bool {
@@ -3101,7 +3229,7 @@ type SetClockSourceResponse struct {
 
 func (x *SetClockSourceResponse) Reset() {
 	*x = SetClockSourceResponse{}
-	mi := &file_control_proto_msgTypes[33]
+	mi := &file_control_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3113,7 +3241,7 @@ func (x *SetClockSourceResponse) String() string {
 func (*SetClockSourceResponse) ProtoMessage() {}
 
 func (x *SetClockSourceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[33]
+	mi := &file_control_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3126,7 +3254,7 @@ func (x *SetClockSourceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetClockSourceResponse.ProtoReflect.Descriptor instead.
 func (*SetClockSourceResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{33}
+	return file_control_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *SetClockSourceResponse) GetExternal() bool {
@@ -3175,7 +3303,7 @@ type SetLoFrequencyRequest struct {
 
 func (x *SetLoFrequencyRequest) Reset() {
 	*x = SetLoFrequencyRequest{}
-	mi := &file_control_proto_msgTypes[34]
+	mi := &file_control_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3187,7 +3315,7 @@ func (x *SetLoFrequencyRequest) String() string {
 func (*SetLoFrequencyRequest) ProtoMessage() {}
 
 func (x *SetLoFrequencyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[34]
+	mi := &file_control_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3200,7 +3328,7 @@ func (x *SetLoFrequencyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetLoFrequencyRequest.ProtoReflect.Descriptor instead.
 func (*SetLoFrequencyRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{34}
+	return file_control_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *SetLoFrequencyRequest) GetFrequencyMhz() int32 {
@@ -3218,7 +3346,7 @@ type SetLoFrequencyResponse struct {
 
 func (x *SetLoFrequencyResponse) Reset() {
 	*x = SetLoFrequencyResponse{}
-	mi := &file_control_proto_msgTypes[35]
+	mi := &file_control_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3230,7 +3358,7 @@ func (x *SetLoFrequencyResponse) String() string {
 func (*SetLoFrequencyResponse) ProtoMessage() {}
 
 func (x *SetLoFrequencyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[35]
+	mi := &file_control_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3243,7 +3371,7 @@ func (x *SetLoFrequencyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetLoFrequencyResponse.ProtoReflect.Descriptor instead.
 func (*SetLoFrequencyResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{35}
+	return file_control_proto_rawDescGZIP(), []int{36}
 }
 
 // Manual LMX2595 RFOUTA drive selection. The six-bit code is written directly
@@ -3258,7 +3386,7 @@ type SetLmxOutputPowerRequest struct {
 
 func (x *SetLmxOutputPowerRequest) Reset() {
 	*x = SetLmxOutputPowerRequest{}
-	mi := &file_control_proto_msgTypes[36]
+	mi := &file_control_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3270,7 +3398,7 @@ func (x *SetLmxOutputPowerRequest) String() string {
 func (*SetLmxOutputPowerRequest) ProtoMessage() {}
 
 func (x *SetLmxOutputPowerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[36]
+	mi := &file_control_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3283,7 +3411,7 @@ func (x *SetLmxOutputPowerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetLmxOutputPowerRequest.ProtoReflect.Descriptor instead.
 func (*SetLmxOutputPowerRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{36}
+	return file_control_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *SetLmxOutputPowerRequest) GetPowerCode() uint32 {
@@ -3301,7 +3429,7 @@ type SetLmxOutputPowerResponse struct {
 
 func (x *SetLmxOutputPowerResponse) Reset() {
 	*x = SetLmxOutputPowerResponse{}
-	mi := &file_control_proto_msgTypes[37]
+	mi := &file_control_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3313,7 +3441,7 @@ func (x *SetLmxOutputPowerResponse) String() string {
 func (*SetLmxOutputPowerResponse) ProtoMessage() {}
 
 func (x *SetLmxOutputPowerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[37]
+	mi := &file_control_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3326,7 +3454,7 @@ func (x *SetLmxOutputPowerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetLmxOutputPowerResponse.ProtoReflect.Descriptor instead.
 func (*SetLmxOutputPowerResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{37}
+	return file_control_proto_rawDescGZIP(), []int{38}
 }
 
 // FMCW chirp control for the ADF4159 direct-modulation PLL (Barracuda). Programs
@@ -3362,7 +3490,7 @@ type SetChirpRequest struct {
 
 func (x *SetChirpRequest) Reset() {
 	*x = SetChirpRequest{}
-	mi := &file_control_proto_msgTypes[38]
+	mi := &file_control_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3374,7 +3502,7 @@ func (x *SetChirpRequest) String() string {
 func (*SetChirpRequest) ProtoMessage() {}
 
 func (x *SetChirpRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[38]
+	mi := &file_control_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3387,7 +3515,7 @@ func (x *SetChirpRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetChirpRequest.ProtoReflect.Descriptor instead.
 func (*SetChirpRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{38}
+	return file_control_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *SetChirpRequest) GetStartFreqMhz() int32 {
@@ -3542,7 +3670,7 @@ type SetChirpResponse struct {
 
 func (x *SetChirpResponse) Reset() {
 	*x = SetChirpResponse{}
-	mi := &file_control_proto_msgTypes[39]
+	mi := &file_control_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3554,7 +3682,7 @@ func (x *SetChirpResponse) String() string {
 func (*SetChirpResponse) ProtoMessage() {}
 
 func (x *SetChirpResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[39]
+	mi := &file_control_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3567,7 +3695,7 @@ func (x *SetChirpResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetChirpResponse.ProtoReflect.Descriptor instead.
 func (*SetChirpResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{39}
+	return file_control_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *SetChirpResponse) GetLocked() bool {
@@ -3588,7 +3716,7 @@ type SetDsaAttenuationRequest struct {
 
 func (x *SetDsaAttenuationRequest) Reset() {
 	*x = SetDsaAttenuationRequest{}
-	mi := &file_control_proto_msgTypes[40]
+	mi := &file_control_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3600,7 +3728,7 @@ func (x *SetDsaAttenuationRequest) String() string {
 func (*SetDsaAttenuationRequest) ProtoMessage() {}
 
 func (x *SetDsaAttenuationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[40]
+	mi := &file_control_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3613,7 +3741,7 @@ func (x *SetDsaAttenuationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetDsaAttenuationRequest.ProtoReflect.Descriptor instead.
 func (*SetDsaAttenuationRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{40}
+	return file_control_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *SetDsaAttenuationRequest) GetQuarterDb() int32 {
@@ -3631,7 +3759,7 @@ type SetDsaAttenuationResponse struct {
 
 func (x *SetDsaAttenuationResponse) Reset() {
 	*x = SetDsaAttenuationResponse{}
-	mi := &file_control_proto_msgTypes[41]
+	mi := &file_control_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3643,7 +3771,7 @@ func (x *SetDsaAttenuationResponse) String() string {
 func (*SetDsaAttenuationResponse) ProtoMessage() {}
 
 func (x *SetDsaAttenuationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[41]
+	mi := &file_control_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3656,7 +3784,7 @@ func (x *SetDsaAttenuationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetDsaAttenuationResponse.ProtoReflect.Descriptor instead.
 func (*SetDsaAttenuationResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{41}
+	return file_control_proto_rawDescGZIP(), []int{42}
 }
 
 // UDP network auto-discovery (port 5001). A discoverer broadcasts one datagram
@@ -3672,7 +3800,7 @@ type DiscoveryRequest struct {
 
 func (x *DiscoveryRequest) Reset() {
 	*x = DiscoveryRequest{}
-	mi := &file_control_proto_msgTypes[42]
+	mi := &file_control_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3684,7 +3812,7 @@ func (x *DiscoveryRequest) String() string {
 func (*DiscoveryRequest) ProtoMessage() {}
 
 func (x *DiscoveryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[42]
+	mi := &file_control_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3697,7 +3825,7 @@ func (x *DiscoveryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoveryRequest.ProtoReflect.Descriptor instead.
 func (*DiscoveryRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{42}
+	return file_control_proto_rawDescGZIP(), []int{43}
 }
 
 type DiscoveryResponse struct {
@@ -3715,7 +3843,7 @@ type DiscoveryResponse struct {
 
 func (x *DiscoveryResponse) Reset() {
 	*x = DiscoveryResponse{}
-	mi := &file_control_proto_msgTypes[43]
+	mi := &file_control_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3727,7 +3855,7 @@ func (x *DiscoveryResponse) String() string {
 func (*DiscoveryResponse) ProtoMessage() {}
 
 func (x *DiscoveryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[43]
+	mi := &file_control_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3740,7 +3868,7 @@ func (x *DiscoveryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoveryResponse.ProtoReflect.Descriptor instead.
 func (*DiscoveryResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{43}
+	return file_control_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *DiscoveryResponse) GetBoard() string {
@@ -3808,7 +3936,7 @@ type FwUpdateBeginRequest struct {
 
 func (x *FwUpdateBeginRequest) Reset() {
 	*x = FwUpdateBeginRequest{}
-	mi := &file_control_proto_msgTypes[44]
+	mi := &file_control_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3820,7 +3948,7 @@ func (x *FwUpdateBeginRequest) String() string {
 func (*FwUpdateBeginRequest) ProtoMessage() {}
 
 func (x *FwUpdateBeginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[44]
+	mi := &file_control_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3833,7 +3961,7 @@ func (x *FwUpdateBeginRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FwUpdateBeginRequest.ProtoReflect.Descriptor instead.
 func (*FwUpdateBeginRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{44}
+	return file_control_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *FwUpdateBeginRequest) GetSize() uint32 {
@@ -3873,7 +4001,7 @@ type FwUpdateBeginResponse struct {
 
 func (x *FwUpdateBeginResponse) Reset() {
 	*x = FwUpdateBeginResponse{}
-	mi := &file_control_proto_msgTypes[45]
+	mi := &file_control_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3885,7 +4013,7 @@ func (x *FwUpdateBeginResponse) String() string {
 func (*FwUpdateBeginResponse) ProtoMessage() {}
 
 func (x *FwUpdateBeginResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[45]
+	mi := &file_control_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3898,7 +4026,7 @@ func (x *FwUpdateBeginResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FwUpdateBeginResponse.ProtoReflect.Descriptor instead.
 func (*FwUpdateBeginResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{45}
+	return file_control_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *FwUpdateBeginResponse) GetMaxChunk() uint32 {
@@ -3918,7 +4046,7 @@ type FwUpdateDataRequest struct {
 
 func (x *FwUpdateDataRequest) Reset() {
 	*x = FwUpdateDataRequest{}
-	mi := &file_control_proto_msgTypes[46]
+	mi := &file_control_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3930,7 +4058,7 @@ func (x *FwUpdateDataRequest) String() string {
 func (*FwUpdateDataRequest) ProtoMessage() {}
 
 func (x *FwUpdateDataRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[46]
+	mi := &file_control_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3943,7 +4071,7 @@ func (x *FwUpdateDataRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FwUpdateDataRequest.ProtoReflect.Descriptor instead.
 func (*FwUpdateDataRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{46}
+	return file_control_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *FwUpdateDataRequest) GetOffset() uint32 {
@@ -3969,7 +4097,7 @@ type FwUpdateDataResponse struct {
 
 func (x *FwUpdateDataResponse) Reset() {
 	*x = FwUpdateDataResponse{}
-	mi := &file_control_proto_msgTypes[47]
+	mi := &file_control_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3981,7 +4109,7 @@ func (x *FwUpdateDataResponse) String() string {
 func (*FwUpdateDataResponse) ProtoMessage() {}
 
 func (x *FwUpdateDataResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[47]
+	mi := &file_control_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3994,7 +4122,7 @@ func (x *FwUpdateDataResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FwUpdateDataResponse.ProtoReflect.Descriptor instead.
 func (*FwUpdateDataResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{47}
+	return file_control_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *FwUpdateDataResponse) GetNextOffset() uint32 {
@@ -4012,7 +4140,7 @@ type FwUpdateCommitRequest struct {
 
 func (x *FwUpdateCommitRequest) Reset() {
 	*x = FwUpdateCommitRequest{}
-	mi := &file_control_proto_msgTypes[48]
+	mi := &file_control_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4024,7 +4152,7 @@ func (x *FwUpdateCommitRequest) String() string {
 func (*FwUpdateCommitRequest) ProtoMessage() {}
 
 func (x *FwUpdateCommitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[48]
+	mi := &file_control_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4037,7 +4165,7 @@ func (x *FwUpdateCommitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FwUpdateCommitRequest.ProtoReflect.Descriptor instead.
 func (*FwUpdateCommitRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{48}
+	return file_control_proto_rawDescGZIP(), []int{49}
 }
 
 type FwUpdateCommitResponse struct {
@@ -4049,7 +4177,7 @@ type FwUpdateCommitResponse struct {
 
 func (x *FwUpdateCommitResponse) Reset() {
 	*x = FwUpdateCommitResponse{}
-	mi := &file_control_proto_msgTypes[49]
+	mi := &file_control_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4061,7 +4189,7 @@ func (x *FwUpdateCommitResponse) String() string {
 func (*FwUpdateCommitResponse) ProtoMessage() {}
 
 func (x *FwUpdateCommitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[49]
+	mi := &file_control_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4074,7 +4202,7 @@ func (x *FwUpdateCommitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FwUpdateCommitResponse.ProtoReflect.Descriptor instead.
 func (*FwUpdateCommitResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{49}
+	return file_control_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *FwUpdateCommitResponse) GetCrcOk() bool {
@@ -4092,7 +4220,7 @@ type FwUpdateAbortRequest struct {
 
 func (x *FwUpdateAbortRequest) Reset() {
 	*x = FwUpdateAbortRequest{}
-	mi := &file_control_proto_msgTypes[50]
+	mi := &file_control_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4104,7 +4232,7 @@ func (x *FwUpdateAbortRequest) String() string {
 func (*FwUpdateAbortRequest) ProtoMessage() {}
 
 func (x *FwUpdateAbortRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[50]
+	mi := &file_control_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4117,7 +4245,7 @@ func (x *FwUpdateAbortRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FwUpdateAbortRequest.ProtoReflect.Descriptor instead.
 func (*FwUpdateAbortRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{50}
+	return file_control_proto_rawDescGZIP(), []int{51}
 }
 
 type FwUpdateAbortResponse struct {
@@ -4128,7 +4256,7 @@ type FwUpdateAbortResponse struct {
 
 func (x *FwUpdateAbortResponse) Reset() {
 	*x = FwUpdateAbortResponse{}
-	mi := &file_control_proto_msgTypes[51]
+	mi := &file_control_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4140,7 +4268,7 @@ func (x *FwUpdateAbortResponse) String() string {
 func (*FwUpdateAbortResponse) ProtoMessage() {}
 
 func (x *FwUpdateAbortResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[51]
+	mi := &file_control_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4153,7 +4281,7 @@ func (x *FwUpdateAbortResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FwUpdateAbortResponse.ProtoReflect.Descriptor instead.
 func (*FwUpdateAbortResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{51}
+	return file_control_proto_rawDescGZIP(), []int{52}
 }
 
 type GpioPinResult struct {
@@ -4174,7 +4302,7 @@ type GpioPinResult struct {
 
 func (x *GpioPinResult) Reset() {
 	*x = GpioPinResult{}
-	mi := &file_control_proto_msgTypes[52]
+	mi := &file_control_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4186,7 +4314,7 @@ func (x *GpioPinResult) String() string {
 func (*GpioPinResult) ProtoMessage() {}
 
 func (x *GpioPinResult) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[52]
+	mi := &file_control_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4199,7 +4327,7 @@ func (x *GpioPinResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GpioPinResult.ProtoReflect.Descriptor instead.
 func (*GpioPinResult) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{52}
+	return file_control_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *GpioPinResult) GetPin() uint32 {
@@ -4245,7 +4373,7 @@ type GpioSelfTestRequest struct {
 
 func (x *GpioSelfTestRequest) Reset() {
 	*x = GpioSelfTestRequest{}
-	mi := &file_control_proto_msgTypes[53]
+	mi := &file_control_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4257,7 +4385,7 @@ func (x *GpioSelfTestRequest) String() string {
 func (*GpioSelfTestRequest) ProtoMessage() {}
 
 func (x *GpioSelfTestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[53]
+	mi := &file_control_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4270,7 +4398,7 @@ func (x *GpioSelfTestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GpioSelfTestRequest.ProtoReflect.Descriptor instead.
 func (*GpioSelfTestRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{53}
+	return file_control_proto_rawDescGZIP(), []int{54}
 }
 
 type GpioSelfTestResponse struct {
@@ -4283,7 +4411,7 @@ type GpioSelfTestResponse struct {
 
 func (x *GpioSelfTestResponse) Reset() {
 	*x = GpioSelfTestResponse{}
-	mi := &file_control_proto_msgTypes[54]
+	mi := &file_control_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4295,7 +4423,7 @@ func (x *GpioSelfTestResponse) String() string {
 func (*GpioSelfTestResponse) ProtoMessage() {}
 
 func (x *GpioSelfTestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[54]
+	mi := &file_control_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4308,7 +4436,7 @@ func (x *GpioSelfTestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GpioSelfTestResponse.ProtoReflect.Descriptor instead.
 func (*GpioSelfTestResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{54}
+	return file_control_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *GpioSelfTestResponse) GetAllPassed() bool {
@@ -4337,7 +4465,7 @@ type Lmx2595RegisterReadRequest struct {
 
 func (x *Lmx2595RegisterReadRequest) Reset() {
 	*x = Lmx2595RegisterReadRequest{}
-	mi := &file_control_proto_msgTypes[55]
+	mi := &file_control_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4349,7 +4477,7 @@ func (x *Lmx2595RegisterReadRequest) String() string {
 func (*Lmx2595RegisterReadRequest) ProtoMessage() {}
 
 func (x *Lmx2595RegisterReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[55]
+	mi := &file_control_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4362,7 +4490,7 @@ func (x *Lmx2595RegisterReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Lmx2595RegisterReadRequest.ProtoReflect.Descriptor instead.
 func (*Lmx2595RegisterReadRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{55}
+	return file_control_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *Lmx2595RegisterReadRequest) GetAddresses() []uint32 {
@@ -4383,7 +4511,7 @@ type Lmx2595RegisterReadResponse struct {
 
 func (x *Lmx2595RegisterReadResponse) Reset() {
 	*x = Lmx2595RegisterReadResponse{}
-	mi := &file_control_proto_msgTypes[56]
+	mi := &file_control_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4395,7 +4523,7 @@ func (x *Lmx2595RegisterReadResponse) String() string {
 func (*Lmx2595RegisterReadResponse) ProtoMessage() {}
 
 func (x *Lmx2595RegisterReadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[56]
+	mi := &file_control_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4408,7 +4536,7 @@ func (x *Lmx2595RegisterReadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Lmx2595RegisterReadResponse.ProtoReflect.Descriptor instead.
 func (*Lmx2595RegisterReadResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{56}
+	return file_control_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *Lmx2595RegisterReadResponse) GetAddresses() []uint32 {
@@ -4446,7 +4574,7 @@ type SetFskRequest struct {
 
 func (x *SetFskRequest) Reset() {
 	*x = SetFskRequest{}
-	mi := &file_control_proto_msgTypes[57]
+	mi := &file_control_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4458,7 +4586,7 @@ func (x *SetFskRequest) String() string {
 func (*SetFskRequest) ProtoMessage() {}
 
 func (x *SetFskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[57]
+	mi := &file_control_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4471,7 +4599,7 @@ func (x *SetFskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetFskRequest.ProtoReflect.Descriptor instead.
 func (*SetFskRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{57}
+	return file_control_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *SetFskRequest) GetCenterFreqMhz() int32 {
@@ -4503,7 +4631,7 @@ type SetFskResponse struct {
 
 func (x *SetFskResponse) Reset() {
 	*x = SetFskResponse{}
-	mi := &file_control_proto_msgTypes[58]
+	mi := &file_control_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4515,7 +4643,7 @@ func (x *SetFskResponse) String() string {
 func (*SetFskResponse) ProtoMessage() {}
 
 func (x *SetFskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[58]
+	mi := &file_control_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4528,7 +4656,7 @@ func (x *SetFskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetFskResponse.ProtoReflect.Descriptor instead.
 func (*SetFskResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{58}
+	return file_control_proto_rawDescGZIP(), []int{59}
 }
 
 type SetPhaseRequest struct {
@@ -4541,7 +4669,7 @@ type SetPhaseRequest struct {
 
 func (x *SetPhaseRequest) Reset() {
 	*x = SetPhaseRequest{}
-	mi := &file_control_proto_msgTypes[59]
+	mi := &file_control_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4553,7 +4681,7 @@ func (x *SetPhaseRequest) String() string {
 func (*SetPhaseRequest) ProtoMessage() {}
 
 func (x *SetPhaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[59]
+	mi := &file_control_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4566,7 +4694,7 @@ func (x *SetPhaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPhaseRequest.ProtoReflect.Descriptor instead.
 func (*SetPhaseRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{59}
+	return file_control_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *SetPhaseRequest) GetMode() PhaseMode {
@@ -4591,7 +4719,7 @@ type SetPhaseResponse struct {
 
 func (x *SetPhaseResponse) Reset() {
 	*x = SetPhaseResponse{}
-	mi := &file_control_proto_msgTypes[60]
+	mi := &file_control_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4603,7 +4731,7 @@ func (x *SetPhaseResponse) String() string {
 func (*SetPhaseResponse) ProtoMessage() {}
 
 func (x *SetPhaseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[60]
+	mi := &file_control_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4616,7 +4744,7 @@ func (x *SetPhaseResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPhaseResponse.ProtoReflect.Descriptor instead.
 func (*SetPhaseResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{60}
+	return file_control_proto_rawDescGZIP(), []int{61}
 }
 
 // ADF4159 reference-path configuration (Barracuda). f_PFD = REFIN×(1+doubler) /
@@ -4636,7 +4764,7 @@ type SetAdfRefConfigRequest struct {
 
 func (x *SetAdfRefConfigRequest) Reset() {
 	*x = SetAdfRefConfigRequest{}
-	mi := &file_control_proto_msgTypes[61]
+	mi := &file_control_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4648,7 +4776,7 @@ func (x *SetAdfRefConfigRequest) String() string {
 func (*SetAdfRefConfigRequest) ProtoMessage() {}
 
 func (x *SetAdfRefConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[61]
+	mi := &file_control_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4661,7 +4789,7 @@ func (x *SetAdfRefConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAdfRefConfigRequest.ProtoReflect.Descriptor instead.
 func (*SetAdfRefConfigRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{61}
+	return file_control_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *SetAdfRefConfigRequest) GetRCounter() uint32 {
@@ -4707,7 +4835,7 @@ type SetAdfRefConfigResponse struct {
 
 func (x *SetAdfRefConfigResponse) Reset() {
 	*x = SetAdfRefConfigResponse{}
-	mi := &file_control_proto_msgTypes[62]
+	mi := &file_control_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4719,7 +4847,7 @@ func (x *SetAdfRefConfigResponse) String() string {
 func (*SetAdfRefConfigResponse) ProtoMessage() {}
 
 func (x *SetAdfRefConfigResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[62]
+	mi := &file_control_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4732,7 +4860,7 @@ func (x *SetAdfRefConfigResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAdfRefConfigResponse.ProtoReflect.Descriptor instead.
 func (*SetAdfRefConfigResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{62}
+	return file_control_proto_rawDescGZIP(), []int{63}
 }
 
 // ADF4159 loop-quality features (Barracuda). FULL-STATE: every call applies all
@@ -4750,7 +4878,7 @@ type SetAdfLoopConfigRequest struct {
 
 func (x *SetAdfLoopConfigRequest) Reset() {
 	*x = SetAdfLoopConfigRequest{}
-	mi := &file_control_proto_msgTypes[63]
+	mi := &file_control_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4762,7 +4890,7 @@ func (x *SetAdfLoopConfigRequest) String() string {
 func (*SetAdfLoopConfigRequest) ProtoMessage() {}
 
 func (x *SetAdfLoopConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[63]
+	mi := &file_control_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4775,7 +4903,7 @@ func (x *SetAdfLoopConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAdfLoopConfigRequest.ProtoReflect.Descriptor instead.
 func (*SetAdfLoopConfigRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{63}
+	return file_control_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *SetAdfLoopConfigRequest) GetCsr() bool {
@@ -4821,7 +4949,7 @@ type SetAdfLoopConfigResponse struct {
 
 func (x *SetAdfLoopConfigResponse) Reset() {
 	*x = SetAdfLoopConfigResponse{}
-	mi := &file_control_proto_msgTypes[64]
+	mi := &file_control_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4833,7 +4961,7 @@ func (x *SetAdfLoopConfigResponse) String() string {
 func (*SetAdfLoopConfigResponse) ProtoMessage() {}
 
 func (x *SetAdfLoopConfigResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[64]
+	mi := &file_control_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4846,7 +4974,7 @@ func (x *SetAdfLoopConfigResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAdfLoopConfigResponse.ProtoReflect.Descriptor instead.
 func (*SetAdfLoopConfigResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{64}
+	return file_control_proto_rawDescGZIP(), []int{65}
 }
 
 // ADF4159 power controls (Barracuda). FULL-STATE, like SetAdfLoopConfig.
@@ -4861,7 +4989,7 @@ type SetAdfPowerRequest struct {
 
 func (x *SetAdfPowerRequest) Reset() {
 	*x = SetAdfPowerRequest{}
-	mi := &file_control_proto_msgTypes[65]
+	mi := &file_control_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4873,7 +5001,7 @@ func (x *SetAdfPowerRequest) String() string {
 func (*SetAdfPowerRequest) ProtoMessage() {}
 
 func (x *SetAdfPowerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[65]
+	mi := &file_control_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4886,7 +5014,7 @@ func (x *SetAdfPowerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAdfPowerRequest.ProtoReflect.Descriptor instead.
 func (*SetAdfPowerRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{65}
+	return file_control_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *SetAdfPowerRequest) GetPowerDown() bool {
@@ -4918,7 +5046,7 @@ type SetAdfPowerResponse struct {
 
 func (x *SetAdfPowerResponse) Reset() {
 	*x = SetAdfPowerResponse{}
-	mi := &file_control_proto_msgTypes[66]
+	mi := &file_control_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4930,7 +5058,7 @@ func (x *SetAdfPowerResponse) String() string {
 func (*SetAdfPowerResponse) ProtoMessage() {}
 
 func (x *SetAdfPowerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[66]
+	mi := &file_control_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4943,7 +5071,7 @@ func (x *SetAdfPowerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAdfPowerResponse.ProtoReflect.Descriptor instead.
 func (*SetAdfPowerResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{66}
+	return file_control_proto_rawDescGZIP(), []int{67}
 }
 
 // LMK05318B reference output controls (Barracuda). FULL-STATE: every request
@@ -4961,7 +5089,7 @@ type SetLmkClockOutputsRequest struct {
 
 func (x *SetLmkClockOutputsRequest) Reset() {
 	*x = SetLmkClockOutputsRequest{}
-	mi := &file_control_proto_msgTypes[67]
+	mi := &file_control_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4973,7 +5101,7 @@ func (x *SetLmkClockOutputsRequest) String() string {
 func (*SetLmkClockOutputsRequest) ProtoMessage() {}
 
 func (x *SetLmkClockOutputsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[67]
+	mi := &file_control_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4986,7 +5114,7 @@ func (x *SetLmkClockOutputsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetLmkClockOutputsRequest.ProtoReflect.Descriptor instead.
 func (*SetLmkClockOutputsRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{67}
+	return file_control_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *SetLmkClockOutputsRequest) GetLmxEnabled() bool {
@@ -5028,7 +5156,7 @@ type SetLmkClockOutputsResponse struct {
 
 func (x *SetLmkClockOutputsResponse) Reset() {
 	*x = SetLmkClockOutputsResponse{}
-	mi := &file_control_proto_msgTypes[68]
+	mi := &file_control_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5040,7 +5168,7 @@ func (x *SetLmkClockOutputsResponse) String() string {
 func (*SetLmkClockOutputsResponse) ProtoMessage() {}
 
 func (x *SetLmkClockOutputsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[68]
+	mi := &file_control_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5053,7 +5181,7 @@ func (x *SetLmkClockOutputsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetLmkClockOutputsResponse.ProtoReflect.Descriptor instead.
 func (*SetLmkClockOutputsResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{68}
+	return file_control_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *SetLmkClockOutputsResponse) GetActiveMask() uint32 {
@@ -5079,7 +5207,7 @@ type SetLmkReferenceFrequencyRequest struct {
 
 func (x *SetLmkReferenceFrequencyRequest) Reset() {
 	*x = SetLmkReferenceFrequencyRequest{}
-	mi := &file_control_proto_msgTypes[69]
+	mi := &file_control_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5091,7 +5219,7 @@ func (x *SetLmkReferenceFrequencyRequest) String() string {
 func (*SetLmkReferenceFrequencyRequest) ProtoMessage() {}
 
 func (x *SetLmkReferenceFrequencyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[69]
+	mi := &file_control_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5104,7 +5232,7 @@ func (x *SetLmkReferenceFrequencyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetLmkReferenceFrequencyRequest.ProtoReflect.Descriptor instead.
 func (*SetLmkReferenceFrequencyRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{69}
+	return file_control_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *SetLmkReferenceFrequencyRequest) GetRequestedFrequencyHz() uint32 {
@@ -5128,7 +5256,7 @@ type SetLmkReferenceFrequencyResponse struct {
 
 func (x *SetLmkReferenceFrequencyResponse) Reset() {
 	*x = SetLmkReferenceFrequencyResponse{}
-	mi := &file_control_proto_msgTypes[70]
+	mi := &file_control_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5140,7 +5268,7 @@ func (x *SetLmkReferenceFrequencyResponse) String() string {
 func (*SetLmkReferenceFrequencyResponse) ProtoMessage() {}
 
 func (x *SetLmkReferenceFrequencyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[70]
+	mi := &file_control_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5153,7 +5281,7 @@ func (x *SetLmkReferenceFrequencyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetLmkReferenceFrequencyResponse.ProtoReflect.Descriptor instead.
 func (*SetLmkReferenceFrequencyResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{70}
+	return file_control_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *SetLmkReferenceFrequencyResponse) GetActualFrequencyHz() uint32 {
@@ -5211,7 +5339,7 @@ type EqualizedSweepPoint struct {
 
 func (x *EqualizedSweepPoint) Reset() {
 	*x = EqualizedSweepPoint{}
-	mi := &file_control_proto_msgTypes[71]
+	mi := &file_control_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5223,7 +5351,7 @@ func (x *EqualizedSweepPoint) String() string {
 func (*EqualizedSweepPoint) ProtoMessage() {}
 
 func (x *EqualizedSweepPoint) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[71]
+	mi := &file_control_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5236,7 +5364,7 @@ func (x *EqualizedSweepPoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EqualizedSweepPoint.ProtoReflect.Descriptor instead.
 func (*EqualizedSweepPoint) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{71}
+	return file_control_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *EqualizedSweepPoint) GetFrequencyKhz() uint32 {
@@ -5267,7 +5395,7 @@ type RunEqualizedSweepRequest struct {
 
 func (x *RunEqualizedSweepRequest) Reset() {
 	*x = RunEqualizedSweepRequest{}
-	mi := &file_control_proto_msgTypes[72]
+	mi := &file_control_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5279,7 +5407,7 @@ func (x *RunEqualizedSweepRequest) String() string {
 func (*RunEqualizedSweepRequest) ProtoMessage() {}
 
 func (x *RunEqualizedSweepRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[72]
+	mi := &file_control_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5292,7 +5420,7 @@ func (x *RunEqualizedSweepRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunEqualizedSweepRequest.ProtoReflect.Descriptor instead.
 func (*RunEqualizedSweepRequest) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{72}
+	return file_control_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *RunEqualizedSweepRequest) GetStartFrequencyKhz() uint32 {
@@ -5353,7 +5481,7 @@ type RunEqualizedSweepResponse struct {
 
 func (x *RunEqualizedSweepResponse) Reset() {
 	*x = RunEqualizedSweepResponse{}
-	mi := &file_control_proto_msgTypes[73]
+	mi := &file_control_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5365,7 +5493,7 @@ func (x *RunEqualizedSweepResponse) String() string {
 func (*RunEqualizedSweepResponse) ProtoMessage() {}
 
 func (x *RunEqualizedSweepResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[73]
+	mi := &file_control_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5378,7 +5506,7 @@ func (x *RunEqualizedSweepResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunEqualizedSweepResponse.ProtoReflect.Descriptor instead.
 func (*RunEqualizedSweepResponse) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{73}
+	return file_control_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *RunEqualizedSweepResponse) GetAppliedPoints() uint32 {
@@ -5518,7 +5646,7 @@ type Packet struct {
 
 func (x *Packet) Reset() {
 	*x = Packet{}
-	mi := &file_control_proto_msgTypes[74]
+	mi := &file_control_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5530,7 +5658,7 @@ func (x *Packet) String() string {
 func (*Packet) ProtoMessage() {}
 
 func (x *Packet) ProtoReflect() protoreflect.Message {
-	mi := &file_control_proto_msgTypes[74]
+	mi := &file_control_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5543,7 +5671,7 @@ func (x *Packet) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Packet.ProtoReflect.Descriptor instead.
 func (*Packet) Descriptor() ([]byte, []int) {
-	return file_control_proto_rawDescGZIP(), []int{74}
+	return file_control_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *Packet) GetMessageId() isPacket_MessageId {
@@ -6619,9 +6747,10 @@ const file_control_proto_rawDesc = "" +
 	"\x13SetCalSourceRequest\x12\x1a\n" +
 	"\binternal\x18\x01 \x01(\bR\binternal\"5\n" +
 	"\x19SetChannelsEnabledRequest\x12\x18\n" +
-	"\aenabled\x18\x01 \x01(\bR\aenabled\">\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\"i\n" +
 	"\x15SetAttenuationRequest\x12%\n" +
-	"\x0eattenuation_db\x18\x01 \x01(\x05R\rattenuationDb\"5\n" +
+	"\x0eattenuation_db\x18\x01 \x01(\x05R\rattenuationDb\x12)\n" +
+	"\x04band\x18\x02 \x01(\x0e2\x15.control.FrontendBandR\x04band\"5\n" +
 	"\x19SetRfSwitchChannelRequest\x12\x18\n" +
 	"\achannel\x18\x01 \x01(\x05R\achannel\"\x1f\n" +
 	"\x1dSetCalibrationEnabledResponse\"\x16\n" +
@@ -6634,7 +6763,10 @@ const file_control_proto_rawDesc = "" +
 	"\x1aSetRfSwitchChannelResponse\"\x12\n" +
 	"\x10GetStatusRequest\"\x1b\n" +
 	"\x19SetCalAttenuationResponse\" \n" +
-	"\x1eSetFrontendAttenuationResponse\"\x99\x02\n" +
+	"\x1eSetFrontendAttenuationResponse\"s\n" +
+	"\x15BandAttenuationStatus\x12,\n" +
+	"\x12vhf_attenuation_db\x18\x01 \x01(\x05R\x10vhfAttenuationDb\x12,\n" +
+	"\x12uhf_attenuation_db\x18\x02 \x01(\x05R\x10uhfAttenuationDb\"\x99\x02\n" +
 	"\x11SaveConfigRequest\x12\x1b\n" +
 	"\tstatic_ip\x18\x01 \x01(\fR\bstaticIp\x12%\n" +
 	"\x0estatic_gateway\x18\x02 \x01(\fR\rstaticGateway\x12#\n" +
@@ -6758,7 +6890,7 @@ const file_control_proto_rawDesc = "" +
 	"\rlmk_dpll_lock\x18* \x01(\rR\vlmkDpllLock\x12\"\n" +
 	"\rlmk_ref_valid\x18+ \x01(\rR\vlmkRefValid\x121\n" +
 	"\x15lmx_output_power_code\x18, \x01(\rR\x12lmxOutputPowerCode\x125\n" +
-	"\x17lmx_output_power_manual\x18- \x01(\bR\x14lmxOutputPowerManual\"\x8f\a\n" +
+	"\x17lmx_output_power_manual\x18- \x01(\bR\x14lmxOutputPowerManual\"\xda\a\n" +
 	"\x11GetStatusResponse\x12/\n" +
 	"\x13calibration_enabled\x18\x01 \x01(\bR\x12calibrationEnabled\x12%\n" +
 	"\x0eattenuation_db\x18\x02 \x01(\x05R\rattenuationDb\x12)\n" +
@@ -6781,7 +6913,8 @@ const file_control_proto_rawDesc = "" +
 	"\tbarracuda\x18\x0f \x01(\v2\x1d.control.BarracudaDiagnosticsR\tbarracuda\x12*\n" +
 	"\x11mcu_temperature_c\x18\x10 \x01(\x02R\x0fmcuTemperatureC\x12B\n" +
 	"\x1emcu_temperature_is_boot_sample\x18\x14 \x01(\bR\x1amcuTemperatureIsBootSample\x12A\n" +
-	"\x0eif_switch_9_16\x18\x18 \x01(\x0e2\x17.control.IfSwitchOptionH\x00R\vifSwitch916\x88\x01\x01B\x11\n" +
+	"\x0eif_switch_9_16\x18\x18 \x01(\x0e2\x17.control.IfSwitchOptionH\x00R\vifSwitch916\x88\x01\x01\x12I\n" +
+	"\x10band_attenuation\x18\x1e \x01(\v2\x1e.control.BandAttenuationStatusR\x0fbandAttenuationB\x11\n" +
 	"\x0f_if_switch_9_16J\x04\b\x11\x10\x14\"\x12\n" +
 	"\x10GetConfigRequest\"\xec\x02\n" +
 	"\x11GetConfigResponse\x12\x1b\n" +
@@ -7072,7 +7205,11 @@ const file_control_proto_rawDesc = "" +
 	"\x16ERROR_CODE_UNSUPPORTED\x10\x01\x12\x1c\n" +
 	"\x18ERROR_CODE_DECODE_FAILED\x10\x02\x12\x1e\n" +
 	"\x1aERROR_CODE_INVALID_REQUEST\x10\x03\x12\x1d\n" +
-	"\x19ERROR_CODE_HARDWARE_ERROR\x10\x04*I\n" +
+	"\x19ERROR_CODE_HARDWARE_ERROR\x10\x04*T\n" +
+	"\fFrontendBand\x12\x16\n" +
+	"\x12FRONTEND_BAND_BOTH\x10\x00\x12\x15\n" +
+	"\x11FRONTEND_BAND_UHF\x10\x01\x12\x15\n" +
+	"\x11FRONTEND_BAND_VHF\x10\x02*I\n" +
 	"\bPinProbe\x12\x16\n" +
 	"\x12PIN_PROBE_FLOATING\x10\x00\x12\x11\n" +
 	"\rPIN_PROBE_LOW\x10\x01\x12\x12\n" +
@@ -7098,8 +7235,8 @@ func file_control_proto_rawDescGZIP() []byte {
 	return file_control_proto_rawDescData
 }
 
-var file_control_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
-var file_control_proto_msgTypes = make([]protoimpl.MessageInfo, 75)
+var file_control_proto_enumTypes = make([]protoimpl.EnumInfo, 11)
+var file_control_proto_msgTypes = make([]protoimpl.MessageInfo, 76)
 var file_control_proto_goTypes = []any{
 	(RfSwitchOption)(0),                      // 0: control.RfSwitchOption
 	(MixerSwitchOption)(0),                   // 1: control.MixerSwitchOption
@@ -7108,84 +7245,86 @@ var file_control_proto_goTypes = []any{
 	(RfBand)(0),                              // 4: control.RfBand
 	(ChirpMode)(0),                           // 5: control.ChirpMode
 	(ErrorCode)(0),                           // 6: control.ErrorCode
-	(PinProbe)(0),                            // 7: control.PinProbe
-	(GpioStuckState)(0),                      // 8: control.GpioStuckState
-	(PhaseMode)(0),                           // 9: control.PhaseMode
-	(*SetPllFrequencyRequest)(nil),           // 10: control.SetPllFrequencyRequest
-	(*SetRfBandRequest)(nil),                 // 11: control.SetRfBandRequest
-	(*SetSwitchesRequest)(nil),               // 12: control.SetSwitchesRequest
-	(*SetCalibrationEnabledRequest)(nil),     // 13: control.SetCalibrationEnabledRequest
-	(*SetCalSourceRequest)(nil),              // 14: control.SetCalSourceRequest
-	(*SetChannelsEnabledRequest)(nil),        // 15: control.SetChannelsEnabledRequest
-	(*SetAttenuationRequest)(nil),            // 16: control.SetAttenuationRequest
-	(*SetRfSwitchChannelRequest)(nil),        // 17: control.SetRfSwitchChannelRequest
-	(*SetCalibrationEnabledResponse)(nil),    // 18: control.SetCalibrationEnabledResponse
-	(*SetCalSourceResponse)(nil),             // 19: control.SetCalSourceResponse
-	(*SetAttenuationResponse)(nil),           // 20: control.SetAttenuationResponse
-	(*SetChannelsEnabledResponse)(nil),       // 21: control.SetChannelsEnabledResponse
-	(*SetSwitchesResponse)(nil),              // 22: control.SetSwitchesResponse
-	(*SetPllFrequencyResponse)(nil),          // 23: control.SetPllFrequencyResponse
-	(*SetRfBandResponse)(nil),                // 24: control.SetRfBandResponse
-	(*SetRfSwitchChannelResponse)(nil),       // 25: control.SetRfSwitchChannelResponse
-	(*GetStatusRequest)(nil),                 // 26: control.GetStatusRequest
-	(*SetCalAttenuationResponse)(nil),        // 27: control.SetCalAttenuationResponse
-	(*SetFrontendAttenuationResponse)(nil),   // 28: control.SetFrontendAttenuationResponse
-	(*SaveConfigRequest)(nil),                // 29: control.SaveConfigRequest
-	(*SaveConfigResponse)(nil),               // 30: control.SaveConfigResponse
-	(*BarracudaCapabilities)(nil),            // 31: control.BarracudaCapabilities
-	(*Adf4159State)(nil),                     // 32: control.Adf4159State
-	(*BarracudaDiagnostics)(nil),             // 33: control.BarracudaDiagnostics
-	(*GetStatusResponse)(nil),                // 34: control.GetStatusResponse
-	(*GetConfigRequest)(nil),                 // 35: control.GetConfigRequest
-	(*GetConfigResponse)(nil),                // 36: control.GetConfigResponse
-	(*EepromReadRequest)(nil),                // 37: control.EepromReadRequest
-	(*EepromReadResponse)(nil),               // 38: control.EepromReadResponse
-	(*EepromWriteRequest)(nil),               // 39: control.EepromWriteRequest
-	(*EepromWriteResponse)(nil),              // 40: control.EepromWriteResponse
-	(*ErrorResponse)(nil),                    // 41: control.ErrorResponse
-	(*SetClockSourceRequest)(nil),            // 42: control.SetClockSourceRequest
-	(*SetClockSourceResponse)(nil),           // 43: control.SetClockSourceResponse
-	(*SetLoFrequencyRequest)(nil),            // 44: control.SetLoFrequencyRequest
-	(*SetLoFrequencyResponse)(nil),           // 45: control.SetLoFrequencyResponse
-	(*SetLmxOutputPowerRequest)(nil),         // 46: control.SetLmxOutputPowerRequest
-	(*SetLmxOutputPowerResponse)(nil),        // 47: control.SetLmxOutputPowerResponse
-	(*SetChirpRequest)(nil),                  // 48: control.SetChirpRequest
-	(*SetChirpResponse)(nil),                 // 49: control.SetChirpResponse
-	(*SetDsaAttenuationRequest)(nil),         // 50: control.SetDsaAttenuationRequest
-	(*SetDsaAttenuationResponse)(nil),        // 51: control.SetDsaAttenuationResponse
-	(*DiscoveryRequest)(nil),                 // 52: control.DiscoveryRequest
-	(*DiscoveryResponse)(nil),                // 53: control.DiscoveryResponse
-	(*FwUpdateBeginRequest)(nil),             // 54: control.FwUpdateBeginRequest
-	(*FwUpdateBeginResponse)(nil),            // 55: control.FwUpdateBeginResponse
-	(*FwUpdateDataRequest)(nil),              // 56: control.FwUpdateDataRequest
-	(*FwUpdateDataResponse)(nil),             // 57: control.FwUpdateDataResponse
-	(*FwUpdateCommitRequest)(nil),            // 58: control.FwUpdateCommitRequest
-	(*FwUpdateCommitResponse)(nil),           // 59: control.FwUpdateCommitResponse
-	(*FwUpdateAbortRequest)(nil),             // 60: control.FwUpdateAbortRequest
-	(*FwUpdateAbortResponse)(nil),            // 61: control.FwUpdateAbortResponse
-	(*GpioPinResult)(nil),                    // 62: control.GpioPinResult
-	(*GpioSelfTestRequest)(nil),              // 63: control.GpioSelfTestRequest
-	(*GpioSelfTestResponse)(nil),             // 64: control.GpioSelfTestResponse
-	(*Lmx2595RegisterReadRequest)(nil),       // 65: control.Lmx2595RegisterReadRequest
-	(*Lmx2595RegisterReadResponse)(nil),      // 66: control.Lmx2595RegisterReadResponse
-	(*SetFskRequest)(nil),                    // 67: control.SetFskRequest
-	(*SetFskResponse)(nil),                   // 68: control.SetFskResponse
-	(*SetPhaseRequest)(nil),                  // 69: control.SetPhaseRequest
-	(*SetPhaseResponse)(nil),                 // 70: control.SetPhaseResponse
-	(*SetAdfRefConfigRequest)(nil),           // 71: control.SetAdfRefConfigRequest
-	(*SetAdfRefConfigResponse)(nil),          // 72: control.SetAdfRefConfigResponse
-	(*SetAdfLoopConfigRequest)(nil),          // 73: control.SetAdfLoopConfigRequest
-	(*SetAdfLoopConfigResponse)(nil),         // 74: control.SetAdfLoopConfigResponse
-	(*SetAdfPowerRequest)(nil),               // 75: control.SetAdfPowerRequest
-	(*SetAdfPowerResponse)(nil),              // 76: control.SetAdfPowerResponse
-	(*SetLmkClockOutputsRequest)(nil),        // 77: control.SetLmkClockOutputsRequest
-	(*SetLmkClockOutputsResponse)(nil),       // 78: control.SetLmkClockOutputsResponse
-	(*SetLmkReferenceFrequencyRequest)(nil),  // 79: control.SetLmkReferenceFrequencyRequest
-	(*SetLmkReferenceFrequencyResponse)(nil), // 80: control.SetLmkReferenceFrequencyResponse
-	(*EqualizedSweepPoint)(nil),              // 81: control.EqualizedSweepPoint
-	(*RunEqualizedSweepRequest)(nil),         // 82: control.RunEqualizedSweepRequest
-	(*RunEqualizedSweepResponse)(nil),        // 83: control.RunEqualizedSweepResponse
-	(*Packet)(nil),                           // 84: control.Packet
+	(FrontendBand)(0),                        // 7: control.FrontendBand
+	(PinProbe)(0),                            // 8: control.PinProbe
+	(GpioStuckState)(0),                      // 9: control.GpioStuckState
+	(PhaseMode)(0),                           // 10: control.PhaseMode
+	(*SetPllFrequencyRequest)(nil),           // 11: control.SetPllFrequencyRequest
+	(*SetRfBandRequest)(nil),                 // 12: control.SetRfBandRequest
+	(*SetSwitchesRequest)(nil),               // 13: control.SetSwitchesRequest
+	(*SetCalibrationEnabledRequest)(nil),     // 14: control.SetCalibrationEnabledRequest
+	(*SetCalSourceRequest)(nil),              // 15: control.SetCalSourceRequest
+	(*SetChannelsEnabledRequest)(nil),        // 16: control.SetChannelsEnabledRequest
+	(*SetAttenuationRequest)(nil),            // 17: control.SetAttenuationRequest
+	(*SetRfSwitchChannelRequest)(nil),        // 18: control.SetRfSwitchChannelRequest
+	(*SetCalibrationEnabledResponse)(nil),    // 19: control.SetCalibrationEnabledResponse
+	(*SetCalSourceResponse)(nil),             // 20: control.SetCalSourceResponse
+	(*SetAttenuationResponse)(nil),           // 21: control.SetAttenuationResponse
+	(*SetChannelsEnabledResponse)(nil),       // 22: control.SetChannelsEnabledResponse
+	(*SetSwitchesResponse)(nil),              // 23: control.SetSwitchesResponse
+	(*SetPllFrequencyResponse)(nil),          // 24: control.SetPllFrequencyResponse
+	(*SetRfBandResponse)(nil),                // 25: control.SetRfBandResponse
+	(*SetRfSwitchChannelResponse)(nil),       // 26: control.SetRfSwitchChannelResponse
+	(*GetStatusRequest)(nil),                 // 27: control.GetStatusRequest
+	(*SetCalAttenuationResponse)(nil),        // 28: control.SetCalAttenuationResponse
+	(*SetFrontendAttenuationResponse)(nil),   // 29: control.SetFrontendAttenuationResponse
+	(*BandAttenuationStatus)(nil),            // 30: control.BandAttenuationStatus
+	(*SaveConfigRequest)(nil),                // 31: control.SaveConfigRequest
+	(*SaveConfigResponse)(nil),               // 32: control.SaveConfigResponse
+	(*BarracudaCapabilities)(nil),            // 33: control.BarracudaCapabilities
+	(*Adf4159State)(nil),                     // 34: control.Adf4159State
+	(*BarracudaDiagnostics)(nil),             // 35: control.BarracudaDiagnostics
+	(*GetStatusResponse)(nil),                // 36: control.GetStatusResponse
+	(*GetConfigRequest)(nil),                 // 37: control.GetConfigRequest
+	(*GetConfigResponse)(nil),                // 38: control.GetConfigResponse
+	(*EepromReadRequest)(nil),                // 39: control.EepromReadRequest
+	(*EepromReadResponse)(nil),               // 40: control.EepromReadResponse
+	(*EepromWriteRequest)(nil),               // 41: control.EepromWriteRequest
+	(*EepromWriteResponse)(nil),              // 42: control.EepromWriteResponse
+	(*ErrorResponse)(nil),                    // 43: control.ErrorResponse
+	(*SetClockSourceRequest)(nil),            // 44: control.SetClockSourceRequest
+	(*SetClockSourceResponse)(nil),           // 45: control.SetClockSourceResponse
+	(*SetLoFrequencyRequest)(nil),            // 46: control.SetLoFrequencyRequest
+	(*SetLoFrequencyResponse)(nil),           // 47: control.SetLoFrequencyResponse
+	(*SetLmxOutputPowerRequest)(nil),         // 48: control.SetLmxOutputPowerRequest
+	(*SetLmxOutputPowerResponse)(nil),        // 49: control.SetLmxOutputPowerResponse
+	(*SetChirpRequest)(nil),                  // 50: control.SetChirpRequest
+	(*SetChirpResponse)(nil),                 // 51: control.SetChirpResponse
+	(*SetDsaAttenuationRequest)(nil),         // 52: control.SetDsaAttenuationRequest
+	(*SetDsaAttenuationResponse)(nil),        // 53: control.SetDsaAttenuationResponse
+	(*DiscoveryRequest)(nil),                 // 54: control.DiscoveryRequest
+	(*DiscoveryResponse)(nil),                // 55: control.DiscoveryResponse
+	(*FwUpdateBeginRequest)(nil),             // 56: control.FwUpdateBeginRequest
+	(*FwUpdateBeginResponse)(nil),            // 57: control.FwUpdateBeginResponse
+	(*FwUpdateDataRequest)(nil),              // 58: control.FwUpdateDataRequest
+	(*FwUpdateDataResponse)(nil),             // 59: control.FwUpdateDataResponse
+	(*FwUpdateCommitRequest)(nil),            // 60: control.FwUpdateCommitRequest
+	(*FwUpdateCommitResponse)(nil),           // 61: control.FwUpdateCommitResponse
+	(*FwUpdateAbortRequest)(nil),             // 62: control.FwUpdateAbortRequest
+	(*FwUpdateAbortResponse)(nil),            // 63: control.FwUpdateAbortResponse
+	(*GpioPinResult)(nil),                    // 64: control.GpioPinResult
+	(*GpioSelfTestRequest)(nil),              // 65: control.GpioSelfTestRequest
+	(*GpioSelfTestResponse)(nil),             // 66: control.GpioSelfTestResponse
+	(*Lmx2595RegisterReadRequest)(nil),       // 67: control.Lmx2595RegisterReadRequest
+	(*Lmx2595RegisterReadResponse)(nil),      // 68: control.Lmx2595RegisterReadResponse
+	(*SetFskRequest)(nil),                    // 69: control.SetFskRequest
+	(*SetFskResponse)(nil),                   // 70: control.SetFskResponse
+	(*SetPhaseRequest)(nil),                  // 71: control.SetPhaseRequest
+	(*SetPhaseResponse)(nil),                 // 72: control.SetPhaseResponse
+	(*SetAdfRefConfigRequest)(nil),           // 73: control.SetAdfRefConfigRequest
+	(*SetAdfRefConfigResponse)(nil),          // 74: control.SetAdfRefConfigResponse
+	(*SetAdfLoopConfigRequest)(nil),          // 75: control.SetAdfLoopConfigRequest
+	(*SetAdfLoopConfigResponse)(nil),         // 76: control.SetAdfLoopConfigResponse
+	(*SetAdfPowerRequest)(nil),               // 77: control.SetAdfPowerRequest
+	(*SetAdfPowerResponse)(nil),              // 78: control.SetAdfPowerResponse
+	(*SetLmkClockOutputsRequest)(nil),        // 79: control.SetLmkClockOutputsRequest
+	(*SetLmkClockOutputsResponse)(nil),       // 80: control.SetLmkClockOutputsResponse
+	(*SetLmkReferenceFrequencyRequest)(nil),  // 81: control.SetLmkReferenceFrequencyRequest
+	(*SetLmkReferenceFrequencyResponse)(nil), // 82: control.SetLmkReferenceFrequencyResponse
+	(*EqualizedSweepPoint)(nil),              // 83: control.EqualizedSweepPoint
+	(*RunEqualizedSweepRequest)(nil),         // 84: control.RunEqualizedSweepRequest
+	(*RunEqualizedSweepResponse)(nil),        // 85: control.RunEqualizedSweepResponse
+	(*Packet)(nil),                           // 86: control.Packet
 }
 var file_control_proto_depIdxs = []int32{
 	4,  // 0: control.SetRfBandRequest.band:type_name -> control.RfBand
@@ -7193,98 +7332,100 @@ var file_control_proto_depIdxs = []int32{
 	1,  // 2: control.SetSwitchesRequest.mixer_switch:type_name -> control.MixerSwitchOption
 	2,  // 3: control.SetSwitchesRequest.if_switch:type_name -> control.IfSwitchOption
 	3,  // 4: control.SetSwitchesRequest.if_channels:type_name -> control.ChannelSelect
-	5,  // 5: control.Adf4159State.ramp_mode:type_name -> control.ChirpMode
-	7,  // 6: control.BarracudaDiagnostics.i2c_sda_level:type_name -> control.PinProbe
-	7,  // 7: control.BarracudaDiagnostics.i2c_scl_level:type_name -> control.PinProbe
-	7,  // 8: control.BarracudaDiagnostics.lock_det_level:type_name -> control.PinProbe
-	7,  // 9: control.BarracudaDiagnostics.spi_miso_level:type_name -> control.PinProbe
-	31, // 10: control.BarracudaDiagnostics.capabilities:type_name -> control.BarracudaCapabilities
-	32, // 11: control.BarracudaDiagnostics.adf_state:type_name -> control.Adf4159State
-	0,  // 12: control.GetStatusResponse.rf_switch:type_name -> control.RfSwitchOption
-	1,  // 13: control.GetStatusResponse.mixer_switch:type_name -> control.MixerSwitchOption
-	2,  // 14: control.GetStatusResponse.if_switch:type_name -> control.IfSwitchOption
-	33, // 15: control.GetStatusResponse.barracuda:type_name -> control.BarracudaDiagnostics
-	2,  // 16: control.GetStatusResponse.if_switch_9_16:type_name -> control.IfSwitchOption
-	6,  // 17: control.ErrorResponse.code:type_name -> control.ErrorCode
-	5,  // 18: control.SetChirpRequest.mode:type_name -> control.ChirpMode
-	8,  // 19: control.GpioPinResult.stuck:type_name -> control.GpioStuckState
-	62, // 20: control.GpioSelfTestResponse.pins:type_name -> control.GpioPinResult
-	9,  // 21: control.SetPhaseRequest.mode:type_name -> control.PhaseMode
-	81, // 22: control.RunEqualizedSweepRequest.points:type_name -> control.EqualizedSweepPoint
-	13, // 23: control.Packet.set_cal_enabled_request:type_name -> control.SetCalibrationEnabledRequest
-	18, // 24: control.Packet.set_cal_enabled_response:type_name -> control.SetCalibrationEnabledResponse
-	16, // 25: control.Packet.set_frontend_attenuation_request:type_name -> control.SetAttenuationRequest
-	15, // 26: control.Packet.set_channels_enabled_request:type_name -> control.SetChannelsEnabledRequest
-	28, // 27: control.Packet.set_frontend_attenuation_response:type_name -> control.SetFrontendAttenuationResponse
-	21, // 28: control.Packet.set_channels_enabled_response:type_name -> control.SetChannelsEnabledResponse
-	26, // 29: control.Packet.get_status_request:type_name -> control.GetStatusRequest
-	34, // 30: control.Packet.get_status_response:type_name -> control.GetStatusResponse
-	12, // 31: control.Packet.set_switches_request:type_name -> control.SetSwitchesRequest
-	22, // 32: control.Packet.set_switches_response:type_name -> control.SetSwitchesResponse
-	10, // 33: control.Packet.set_pll_frequency_request:type_name -> control.SetPllFrequencyRequest
-	23, // 34: control.Packet.set_pll_frequency_response:type_name -> control.SetPllFrequencyResponse
-	11, // 35: control.Packet.set_rf_band_request:type_name -> control.SetRfBandRequest
-	24, // 36: control.Packet.set_rf_band_response:type_name -> control.SetRfBandResponse
-	16, // 37: control.Packet.set_cal_attenuation_request:type_name -> control.SetAttenuationRequest
-	27, // 38: control.Packet.set_cal_attenuation_response:type_name -> control.SetCalAttenuationResponse
-	29, // 39: control.Packet.save_config_request:type_name -> control.SaveConfigRequest
-	30, // 40: control.Packet.save_config_response:type_name -> control.SaveConfigResponse
-	35, // 41: control.Packet.get_config_request:type_name -> control.GetConfigRequest
-	36, // 42: control.Packet.get_config_response:type_name -> control.GetConfigResponse
-	37, // 43: control.Packet.eeprom_read_request:type_name -> control.EepromReadRequest
-	38, // 44: control.Packet.eeprom_read_response:type_name -> control.EepromReadResponse
-	39, // 45: control.Packet.eeprom_write_request:type_name -> control.EepromWriteRequest
-	40, // 46: control.Packet.eeprom_write_response:type_name -> control.EepromWriteResponse
-	17, // 47: control.Packet.set_rf_switch_channel_request:type_name -> control.SetRfSwitchChannelRequest
-	25, // 48: control.Packet.set_rf_switch_channel_response:type_name -> control.SetRfSwitchChannelResponse
-	14, // 49: control.Packet.set_cal_source_request:type_name -> control.SetCalSourceRequest
-	19, // 50: control.Packet.set_cal_source_response:type_name -> control.SetCalSourceResponse
-	41, // 51: control.Packet.error_response:type_name -> control.ErrorResponse
-	42, // 52: control.Packet.set_clock_source_request:type_name -> control.SetClockSourceRequest
-	43, // 53: control.Packet.set_clock_source_response:type_name -> control.SetClockSourceResponse
-	44, // 54: control.Packet.set_lo_frequency_request:type_name -> control.SetLoFrequencyRequest
-	45, // 55: control.Packet.set_lo_frequency_response:type_name -> control.SetLoFrequencyResponse
-	48, // 56: control.Packet.set_chirp_request:type_name -> control.SetChirpRequest
-	49, // 57: control.Packet.set_chirp_response:type_name -> control.SetChirpResponse
-	50, // 58: control.Packet.set_dsa_attenuation_request:type_name -> control.SetDsaAttenuationRequest
-	51, // 59: control.Packet.set_dsa_attenuation_response:type_name -> control.SetDsaAttenuationResponse
-	52, // 60: control.Packet.discovery_request:type_name -> control.DiscoveryRequest
-	53, // 61: control.Packet.discovery_response:type_name -> control.DiscoveryResponse
-	54, // 62: control.Packet.fw_update_begin_request:type_name -> control.FwUpdateBeginRequest
-	55, // 63: control.Packet.fw_update_begin_response:type_name -> control.FwUpdateBeginResponse
-	56, // 64: control.Packet.fw_update_data_request:type_name -> control.FwUpdateDataRequest
-	57, // 65: control.Packet.fw_update_data_response:type_name -> control.FwUpdateDataResponse
-	58, // 66: control.Packet.fw_update_commit_request:type_name -> control.FwUpdateCommitRequest
-	59, // 67: control.Packet.fw_update_commit_response:type_name -> control.FwUpdateCommitResponse
-	60, // 68: control.Packet.fw_update_abort_request:type_name -> control.FwUpdateAbortRequest
-	61, // 69: control.Packet.fw_update_abort_response:type_name -> control.FwUpdateAbortResponse
-	63, // 70: control.Packet.gpio_self_test_request:type_name -> control.GpioSelfTestRequest
-	64, // 71: control.Packet.gpio_self_test_response:type_name -> control.GpioSelfTestResponse
-	65, // 72: control.Packet.lmx2595_register_read_request:type_name -> control.Lmx2595RegisterReadRequest
-	66, // 73: control.Packet.lmx2595_register_read_response:type_name -> control.Lmx2595RegisterReadResponse
-	67, // 74: control.Packet.set_fsk_request:type_name -> control.SetFskRequest
-	68, // 75: control.Packet.set_fsk_response:type_name -> control.SetFskResponse
-	69, // 76: control.Packet.set_phase_request:type_name -> control.SetPhaseRequest
-	70, // 77: control.Packet.set_phase_response:type_name -> control.SetPhaseResponse
-	71, // 78: control.Packet.set_adf_ref_config_request:type_name -> control.SetAdfRefConfigRequest
-	72, // 79: control.Packet.set_adf_ref_config_response:type_name -> control.SetAdfRefConfigResponse
-	73, // 80: control.Packet.set_adf_loop_config_request:type_name -> control.SetAdfLoopConfigRequest
-	74, // 81: control.Packet.set_adf_loop_config_response:type_name -> control.SetAdfLoopConfigResponse
-	75, // 82: control.Packet.set_adf_power_request:type_name -> control.SetAdfPowerRequest
-	76, // 83: control.Packet.set_adf_power_response:type_name -> control.SetAdfPowerResponse
-	77, // 84: control.Packet.set_lmk_clock_outputs_request:type_name -> control.SetLmkClockOutputsRequest
-	78, // 85: control.Packet.set_lmk_clock_outputs_response:type_name -> control.SetLmkClockOutputsResponse
-	79, // 86: control.Packet.set_lmk_reference_frequency_request:type_name -> control.SetLmkReferenceFrequencyRequest
-	80, // 87: control.Packet.set_lmk_reference_frequency_response:type_name -> control.SetLmkReferenceFrequencyResponse
-	82, // 88: control.Packet.run_equalized_sweep_request:type_name -> control.RunEqualizedSweepRequest
-	83, // 89: control.Packet.run_equalized_sweep_response:type_name -> control.RunEqualizedSweepResponse
-	46, // 90: control.Packet.set_lmx_output_power_request:type_name -> control.SetLmxOutputPowerRequest
-	47, // 91: control.Packet.set_lmx_output_power_response:type_name -> control.SetLmxOutputPowerResponse
-	92, // [92:92] is the sub-list for method output_type
-	92, // [92:92] is the sub-list for method input_type
-	92, // [92:92] is the sub-list for extension type_name
-	92, // [92:92] is the sub-list for extension extendee
-	0,  // [0:92] is the sub-list for field type_name
+	7,  // 5: control.SetAttenuationRequest.band:type_name -> control.FrontendBand
+	5,  // 6: control.Adf4159State.ramp_mode:type_name -> control.ChirpMode
+	8,  // 7: control.BarracudaDiagnostics.i2c_sda_level:type_name -> control.PinProbe
+	8,  // 8: control.BarracudaDiagnostics.i2c_scl_level:type_name -> control.PinProbe
+	8,  // 9: control.BarracudaDiagnostics.lock_det_level:type_name -> control.PinProbe
+	8,  // 10: control.BarracudaDiagnostics.spi_miso_level:type_name -> control.PinProbe
+	33, // 11: control.BarracudaDiagnostics.capabilities:type_name -> control.BarracudaCapabilities
+	34, // 12: control.BarracudaDiagnostics.adf_state:type_name -> control.Adf4159State
+	0,  // 13: control.GetStatusResponse.rf_switch:type_name -> control.RfSwitchOption
+	1,  // 14: control.GetStatusResponse.mixer_switch:type_name -> control.MixerSwitchOption
+	2,  // 15: control.GetStatusResponse.if_switch:type_name -> control.IfSwitchOption
+	35, // 16: control.GetStatusResponse.barracuda:type_name -> control.BarracudaDiagnostics
+	2,  // 17: control.GetStatusResponse.if_switch_9_16:type_name -> control.IfSwitchOption
+	30, // 18: control.GetStatusResponse.band_attenuation:type_name -> control.BandAttenuationStatus
+	6,  // 19: control.ErrorResponse.code:type_name -> control.ErrorCode
+	5,  // 20: control.SetChirpRequest.mode:type_name -> control.ChirpMode
+	9,  // 21: control.GpioPinResult.stuck:type_name -> control.GpioStuckState
+	64, // 22: control.GpioSelfTestResponse.pins:type_name -> control.GpioPinResult
+	10, // 23: control.SetPhaseRequest.mode:type_name -> control.PhaseMode
+	83, // 24: control.RunEqualizedSweepRequest.points:type_name -> control.EqualizedSweepPoint
+	14, // 25: control.Packet.set_cal_enabled_request:type_name -> control.SetCalibrationEnabledRequest
+	19, // 26: control.Packet.set_cal_enabled_response:type_name -> control.SetCalibrationEnabledResponse
+	17, // 27: control.Packet.set_frontend_attenuation_request:type_name -> control.SetAttenuationRequest
+	16, // 28: control.Packet.set_channels_enabled_request:type_name -> control.SetChannelsEnabledRequest
+	29, // 29: control.Packet.set_frontend_attenuation_response:type_name -> control.SetFrontendAttenuationResponse
+	22, // 30: control.Packet.set_channels_enabled_response:type_name -> control.SetChannelsEnabledResponse
+	27, // 31: control.Packet.get_status_request:type_name -> control.GetStatusRequest
+	36, // 32: control.Packet.get_status_response:type_name -> control.GetStatusResponse
+	13, // 33: control.Packet.set_switches_request:type_name -> control.SetSwitchesRequest
+	23, // 34: control.Packet.set_switches_response:type_name -> control.SetSwitchesResponse
+	11, // 35: control.Packet.set_pll_frequency_request:type_name -> control.SetPllFrequencyRequest
+	24, // 36: control.Packet.set_pll_frequency_response:type_name -> control.SetPllFrequencyResponse
+	12, // 37: control.Packet.set_rf_band_request:type_name -> control.SetRfBandRequest
+	25, // 38: control.Packet.set_rf_band_response:type_name -> control.SetRfBandResponse
+	17, // 39: control.Packet.set_cal_attenuation_request:type_name -> control.SetAttenuationRequest
+	28, // 40: control.Packet.set_cal_attenuation_response:type_name -> control.SetCalAttenuationResponse
+	31, // 41: control.Packet.save_config_request:type_name -> control.SaveConfigRequest
+	32, // 42: control.Packet.save_config_response:type_name -> control.SaveConfigResponse
+	37, // 43: control.Packet.get_config_request:type_name -> control.GetConfigRequest
+	38, // 44: control.Packet.get_config_response:type_name -> control.GetConfigResponse
+	39, // 45: control.Packet.eeprom_read_request:type_name -> control.EepromReadRequest
+	40, // 46: control.Packet.eeprom_read_response:type_name -> control.EepromReadResponse
+	41, // 47: control.Packet.eeprom_write_request:type_name -> control.EepromWriteRequest
+	42, // 48: control.Packet.eeprom_write_response:type_name -> control.EepromWriteResponse
+	18, // 49: control.Packet.set_rf_switch_channel_request:type_name -> control.SetRfSwitchChannelRequest
+	26, // 50: control.Packet.set_rf_switch_channel_response:type_name -> control.SetRfSwitchChannelResponse
+	15, // 51: control.Packet.set_cal_source_request:type_name -> control.SetCalSourceRequest
+	20, // 52: control.Packet.set_cal_source_response:type_name -> control.SetCalSourceResponse
+	43, // 53: control.Packet.error_response:type_name -> control.ErrorResponse
+	44, // 54: control.Packet.set_clock_source_request:type_name -> control.SetClockSourceRequest
+	45, // 55: control.Packet.set_clock_source_response:type_name -> control.SetClockSourceResponse
+	46, // 56: control.Packet.set_lo_frequency_request:type_name -> control.SetLoFrequencyRequest
+	47, // 57: control.Packet.set_lo_frequency_response:type_name -> control.SetLoFrequencyResponse
+	50, // 58: control.Packet.set_chirp_request:type_name -> control.SetChirpRequest
+	51, // 59: control.Packet.set_chirp_response:type_name -> control.SetChirpResponse
+	52, // 60: control.Packet.set_dsa_attenuation_request:type_name -> control.SetDsaAttenuationRequest
+	53, // 61: control.Packet.set_dsa_attenuation_response:type_name -> control.SetDsaAttenuationResponse
+	54, // 62: control.Packet.discovery_request:type_name -> control.DiscoveryRequest
+	55, // 63: control.Packet.discovery_response:type_name -> control.DiscoveryResponse
+	56, // 64: control.Packet.fw_update_begin_request:type_name -> control.FwUpdateBeginRequest
+	57, // 65: control.Packet.fw_update_begin_response:type_name -> control.FwUpdateBeginResponse
+	58, // 66: control.Packet.fw_update_data_request:type_name -> control.FwUpdateDataRequest
+	59, // 67: control.Packet.fw_update_data_response:type_name -> control.FwUpdateDataResponse
+	60, // 68: control.Packet.fw_update_commit_request:type_name -> control.FwUpdateCommitRequest
+	61, // 69: control.Packet.fw_update_commit_response:type_name -> control.FwUpdateCommitResponse
+	62, // 70: control.Packet.fw_update_abort_request:type_name -> control.FwUpdateAbortRequest
+	63, // 71: control.Packet.fw_update_abort_response:type_name -> control.FwUpdateAbortResponse
+	65, // 72: control.Packet.gpio_self_test_request:type_name -> control.GpioSelfTestRequest
+	66, // 73: control.Packet.gpio_self_test_response:type_name -> control.GpioSelfTestResponse
+	67, // 74: control.Packet.lmx2595_register_read_request:type_name -> control.Lmx2595RegisterReadRequest
+	68, // 75: control.Packet.lmx2595_register_read_response:type_name -> control.Lmx2595RegisterReadResponse
+	69, // 76: control.Packet.set_fsk_request:type_name -> control.SetFskRequest
+	70, // 77: control.Packet.set_fsk_response:type_name -> control.SetFskResponse
+	71, // 78: control.Packet.set_phase_request:type_name -> control.SetPhaseRequest
+	72, // 79: control.Packet.set_phase_response:type_name -> control.SetPhaseResponse
+	73, // 80: control.Packet.set_adf_ref_config_request:type_name -> control.SetAdfRefConfigRequest
+	74, // 81: control.Packet.set_adf_ref_config_response:type_name -> control.SetAdfRefConfigResponse
+	75, // 82: control.Packet.set_adf_loop_config_request:type_name -> control.SetAdfLoopConfigRequest
+	76, // 83: control.Packet.set_adf_loop_config_response:type_name -> control.SetAdfLoopConfigResponse
+	77, // 84: control.Packet.set_adf_power_request:type_name -> control.SetAdfPowerRequest
+	78, // 85: control.Packet.set_adf_power_response:type_name -> control.SetAdfPowerResponse
+	79, // 86: control.Packet.set_lmk_clock_outputs_request:type_name -> control.SetLmkClockOutputsRequest
+	80, // 87: control.Packet.set_lmk_clock_outputs_response:type_name -> control.SetLmkClockOutputsResponse
+	81, // 88: control.Packet.set_lmk_reference_frequency_request:type_name -> control.SetLmkReferenceFrequencyRequest
+	82, // 89: control.Packet.set_lmk_reference_frequency_response:type_name -> control.SetLmkReferenceFrequencyResponse
+	84, // 90: control.Packet.run_equalized_sweep_request:type_name -> control.RunEqualizedSweepRequest
+	85, // 91: control.Packet.run_equalized_sweep_response:type_name -> control.RunEqualizedSweepResponse
+	48, // 92: control.Packet.set_lmx_output_power_request:type_name -> control.SetLmxOutputPowerRequest
+	49, // 93: control.Packet.set_lmx_output_power_response:type_name -> control.SetLmxOutputPowerResponse
+	94, // [94:94] is the sub-list for method output_type
+	94, // [94:94] is the sub-list for method input_type
+	94, // [94:94] is the sub-list for extension type_name
+	94, // [94:94] is the sub-list for extension extendee
+	0,  // [0:94] is the sub-list for field type_name
 }
 
 func init() { file_control_proto_init() }
@@ -7292,8 +7433,8 @@ func file_control_proto_init() {
 	if File_control_proto != nil {
 		return
 	}
-	file_control_proto_msgTypes[24].OneofWrappers = []any{}
-	file_control_proto_msgTypes[74].OneofWrappers = []any{
+	file_control_proto_msgTypes[25].OneofWrappers = []any{}
+	file_control_proto_msgTypes[75].OneofWrappers = []any{
 		(*Packet_SetCalEnabledRequest)(nil),
 		(*Packet_SetCalEnabledResponse)(nil),
 		(*Packet_SetFrontendAttenuationRequest)(nil),
@@ -7369,8 +7510,8 @@ func file_control_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_control_proto_rawDesc), len(file_control_proto_rawDesc)),
-			NumEnums:      10,
-			NumMessages:   75,
+			NumEnums:      11,
+			NumMessages:   76,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -76,10 +76,28 @@ class Client:
             raise DeviceError(pb.ERROR_CODE_HARDWARE_ERROR, f"{operation} reported failure")
         return response
 
-    def set_attenuation(self, db: int):
-        """Frontend attenuation in whole dB, 0..31."""
+    def set_attenuation(self, db: int, *, band: str | int = "both"):
+        """Frontend attenuation in whole dB, 0..31.
+
+        band is "both" (the default, as before), "uhf" or "vhf". A single band
+        needs Whalepod firmware 1.2.0 or later; other boards refuse it.
+        """
         _integer_range("attenuation", db, 0, 31)
-        return self.set_frontend_attenuation(attenuation_db=db)
+        selected = _FRONTEND_BAND.get(band, band)
+        if selected not in pb.FrontendBand.values():
+            raise ValueError('band must be "both", "uhf", "vhf" or a FrontendBand')
+        return self.set_frontend_attenuation(attenuation_db=db, band=selected)
+
+    def band_attenuation(self) -> tuple[int, int] | None:
+        """Whalepod front-end attenuators as (uhf_db, vhf_db), or None.
+
+        These are the codes the firmware last latched (the parts have no
+        readback). None on other boards and on Whalepod firmware before 1.2.0.
+        """
+        status = self.get_status()
+        if not status.HasField("band_attenuation"):
+            return None
+        return status.band_attenuation.uhf_attenuation_db, status.band_attenuation.vhf_attenuation_db
 
     def set_dsa_attenuation_db(self, db: float):
         """Barracuda DSA attenuation in dB, 0..31.75, in 0.25 dB steps."""
@@ -311,9 +329,12 @@ class Client:
         """Send SetCalibrationEnabledRequest; see the protocol field reference in README."""
         return self.request("set_cal_enabled", enabled=enabled)
 
-    def set_frontend_attenuation(self, *, attenuation_db: int = 0) -> pb.SetFrontendAttenuationResponse:
-        """Send SetAttenuationRequest; see the protocol field reference in README."""
-        return self.request("set_frontend_attenuation", attenuation_db=attenuation_db)
+    def set_frontend_attenuation(self, *, attenuation_db: int = 0, band: int = 0) -> pb.SetFrontendAttenuationResponse:
+        """Send SetAttenuationRequest; see the protocol field reference in README.
+
+        band (a FrontendBand) selects the Whalepod UHF or VHF attenuator; 0 sets both.
+        """
+        return self.request("set_frontend_attenuation", attenuation_db=attenuation_db, band=band)
 
     def set_channels_enabled(self, *, enabled: bool = False) -> pb.SetChannelsEnabledResponse:
         """Send SetChannelsEnabledRequest; see the protocol field reference in README."""
@@ -445,6 +466,9 @@ class Client:
         """Send SetLmxOutputPowerRequest; see the protocol field reference in README."""
         return self.request("set_lmx_output_power", power_code=power_code)
 
+
+_FRONTEND_BAND = {"both": pb.FRONTEND_BAND_BOTH, "uhf": pb.FRONTEND_BAND_UHF,
+                  "vhf": pb.FRONTEND_BAND_VHF}
 
 _CHANNEL_SELECT = {"both": pb.CHANNEL_SELECT_BOTH, "1-8": pb.CHANNEL_SELECT_1_8,
                    "9-16": pb.CHANNEL_SELECT_9_16}

@@ -342,3 +342,46 @@ class AirSharkIfFilterTests(unittest.TestCase):
     def test_wire_tags_match_firmware(self):
         self.assertEqual(pb.SetSwitchesRequest.DESCRIPTOR.fields_by_name['if_channels'].number, 4)
         self.assertEqual(pb.GetStatusResponse.DESCRIPTOR.fields_by_name['if_switch_9_16'].number, 24)
+
+
+def whalepod(bands=True):
+    reply = pb.GetStatusResponse(board_type='whalepod', attenuation_db=20)
+    if bands:
+        reply.band_attenuation.uhf_attenuation_db = 7
+        reply.band_attenuation.vhf_attenuation_db = 20
+    return reply
+
+
+class WhalepodBandTests(unittest.TestCase):
+    def test_default_writes_both_bands_with_unchanged_bytes(self):
+        tx = FakeTransport()
+        Client(tx).set_attenuation(12)
+        request = tx.requests[-1].set_frontend_attenuation_request
+        self.assertEqual((request.attenuation_db, request.band), (12, pb.FRONTEND_BAND_BOTH))
+        self.assertEqual(request.SerializeToString(), pb.SetAttenuationRequest(attenuation_db=12).SerializeToString())
+
+    def test_band_names_and_values(self):
+        for band, expected in (('uhf', pb.FRONTEND_BAND_UHF), ('vhf', pb.FRONTEND_BAND_VHF),
+                               (pb.FRONTEND_BAND_VHF, pb.FRONTEND_BAND_VHF)):
+            with self.subTest(band=band):
+                tx = FakeTransport()
+                Client(tx).set_attenuation(5, band=band)
+                self.assertEqual(tx.requests[-1].set_frontend_attenuation_request.band, expected)
+
+    def test_invalid_band_or_level_sends_nothing(self):
+        for kwargs in ({'db': 5, 'band': 'both-ish'}, {'db': 5, 'band': 3}, {'db': 32, 'band': 'uhf'}):
+            with self.subTest(kwargs=kwargs):
+                tx = FakeTransport()
+                with self.assertRaises(ValueError):
+                    Client(tx).set_attenuation(**kwargs)
+                self.assertEqual(tx.requests, [])
+
+    def test_band_attenuation_reads_both_or_none(self):
+        self.assertEqual(Client(FakeTransport(lambda _: pb.Packet(get_status_response=whalepod()))).band_attenuation(),
+                         (7, 20))
+        self.assertIsNone(Client(FakeTransport(lambda _: pb.Packet(
+            get_status_response=whalepod(bands=False)))).band_attenuation())
+
+    def test_band_wire_tags_match_firmware(self):
+        self.assertEqual(pb.SetAttenuationRequest.DESCRIPTOR.fields_by_name['band'].number, 2)
+        self.assertEqual(pb.GetStatusResponse.DESCRIPTOR.fields_by_name['band_attenuation'].number, 30)

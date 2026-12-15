@@ -101,8 +101,21 @@ message SetChannelsEnabledRequest {
   bool enabled = 1;
 }
 
+// Which front-end attenuator SetFrontendAttenuation writes. Whalepod has one
+// per band (CS_UHF, CS_VHF); BOTH (0, the default) writes them together, which
+// is what every host that never sets the field gets.
+enum FrontendBand {
+  FRONTEND_BAND_BOTH = 0;
+  FRONTEND_BAND_UHF = 1;
+  FRONTEND_BAND_VHF = 2;
+}
+
 message SetAttenuationRequest {
   int32 attenuation_db = 1;
+  // set_frontend_attenuation only. A single band is Whalepod only: other boards
+  // answer ERROR_CODE_UNSUPPORTED, and set_cal_attenuation answers
+  // ERROR_CODE_INVALID_REQUEST for anything but BOTH.
+  FrontendBand band = 2;
 }
 
 // PE42582 SP8T switch board: select which channel (1..8) routes to the common
@@ -135,6 +148,13 @@ message GetStatusRequest {}
 message SetCalAttenuationResponse {}
 
 message SetFrontendAttenuationResponse {}
+
+// The code each front-end attenuator was last latched with. The parts are
+// write-only, so this is the firmware's record, not a readback from the part.
+message BandAttenuationStatus {
+  int32 vhf_attenuation_db = 1;
+  int32 uhf_attenuation_db = 2;
+}
 
 message SaveConfigRequest {
   bytes static_ip = 1;
@@ -416,6 +436,10 @@ message GetStatusResponse {
   // STRAPS: IF filter of channels 9-16. Present only when the firmware drives
   // the second IF line, so a host can tell that if_channels is honoured.
   optional IfSwitchOption if_switch_9_16 = 24;
+  // Whalepod boards only (absent elsewhere): each band's attenuator, as set by
+  // SetFrontendAttenuation. When the bands hold different codes,
+  // attenuation_db above reports the VHF band.
+  BandAttenuationStatus band_attenuation = 30;
 }
 
 message GetConfigRequest {}
