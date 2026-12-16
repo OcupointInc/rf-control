@@ -99,7 +99,8 @@ jobs:
     name: build GUI RHEL 8/amd64
     needs: test
     runs-on: ubuntu-latest
-    container: rockylinux:8
+    # Rocky's own quay.io copy: Docker Hub refuses GitHub's shared runners (429).
+    container: quay.io/rockylinux/rockylinux:8
     steps:
       - name: Install RHEL 8 build dependencies
         timeout-minutes: 12
